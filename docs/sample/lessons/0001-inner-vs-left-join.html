@@ -1,108 +1,139 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-l2="zh" data-l2-name="中文">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>INNER JOIN vs LEFT JOIN</title>
+<script src="../assets/lang.js"></script>
 <link rel="stylesheet" href="../assets/lesson.css">
 </head>
 <body>
 <main>
 
-<noscript><p class="note">This page needs JavaScript for the recall boxes and questions. Turn it on, or open the page in another browser.</p></noscript>
+<noscript><p class="note en">This page needs JavaScript for the recall boxes and questions. Turn it on, or open the page in another browser.</p><p class="note l2">这个页面需要 JavaScript 才能显示回忆框和题目。请打开 JavaScript，或换一个浏览器打开。</p></noscript>
 
-<h1>INNER JOIN vs LEFT JOIN: predict which rows come back</h1>
+<h1><span class="en">INNER JOIN vs LEFT JOIN: predict which rows come back</span><span class="l2">INNER JOIN 与 LEFT JOIN：预测会返回哪些行</span></h1>
 <p class="meta">Lesson 0001 · about 20 minutes · Level 1, Recall</p>
 
 <div class="win">
-  <strong>Your win today:</strong> given two small tables and a query, you can say which rows come back and where a condition belongs.
+  <p class="en"><strong>Your win today:</strong> given two small tables and a query, you can say which rows come back and where a condition belongs.</p>
+  <p class="l2"><strong>今天的目标：</strong>给出两张小表和一条查询，你能说出会返回哪些行，以及条件该写在哪里。</p>
 </div>
 
-<h2>Before you read: recall</h2>
-<p>Write your answer from memory first. The answer appears only after you have written something.</p>
+<h2><span class="en">Before you read: recall</span><span class="l2">阅读之前：回忆</span></h2>
+<p class="en">Write your answer from memory first. The answer appears only after you have written something.</p>
+<p class="l2">先凭记忆写下你的答案。写了内容之后，答案才会出现。</p>
 <div id="recall"></div>
 
-<h2>The big picture</h2>
+<h2><span class="en">The big picture</span><span class="l2">整体图景</span></h2>
 <section id="bigpicture">
-  <p>A report needs rows from two tables, and the join type decides which rows survive. This page has three concepts, in this order.<sup><a href="#s1">1</a></sup></p>
+  <p class="en">A report needs rows from two tables, and the join type decides which rows survive. This page has three concepts, in this order.<sup><a href="#s1">1</a></sup></p>
+  <p class="l2">一份报表要用到两张表的行，连接类型决定哪些行能留下来。这一页有三个概念，按下面的顺序讲。</p>
   <svg viewBox="0 0 640 150" role="img" aria-label="Map: INNER JOIN keeps only matches, then LEFT JOIN keeps every left row, then where a condition goes decides which rows survive"><title>Map: INNER JOIN keeps only matches, then LEFT JOIN keeps every left row, then where a condition goes decides which rows survive</title>
     <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
-    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="40" width="170" height="60" rx="8"/><rect x="235" y="40" width="170" height="60" rx="8"/><rect x="460" y="40" width="170" height="60" rx="8"/>
-    <path d="M180,70 H233" marker-end="url(#a1)"/><path d="M405,70 H458" marker-end="url(#a1)"/></g>
-    <g fill="currentColor" font-size="13" text-anchor="middle"><text x="95" y="66">INNER JOIN keeps</text><text x="95" y="84">only matches</text><text x="320" y="66">LEFT JOIN keeps</text><text x="320" y="84">every left row</text><text x="545" y="66">A condition goes in</text><text x="545" y="84">ON or WHERE</text></g>
+    <rect class="node" x="10" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="95" y="66" text-anchor="middle">INNER JOIN keeps</text><text class="en" x="95" y="84" text-anchor="middle">only matches</text>
+    <text class="l2" x="95" y="75" text-anchor="middle">内连接只保留匹配的行</text>
+    <rect class="node" x="235" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="320" y="66" text-anchor="middle">LEFT JOIN keeps</text><text class="en" x="320" y="84" text-anchor="middle">every left row</text>
+    <text class="l2" x="320" y="75" text-anchor="middle">左连接保留左表所有行</text>
+    <rect class="node" x="460" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="545" y="66" text-anchor="middle">A condition goes in</text><text class="en" x="545" y="84" text-anchor="middle">ON or WHERE</text>
+    <text class="l2" x="545" y="75" text-anchor="middle">条件放 ON 或 WHERE</text>
+    <path class="arrow" d="M180,70 H233" marker-end="url(#a1)"/><path class="arrow" d="M405,70 H458" marker-end="url(#a1)"/>
   </svg>
 </section>
 
-<h2>Concept by concept</h2>
+<h2><span class="en">Concept by concept</span><span class="l2">逐个概念</span></h2>
 
 <section class="concept">
-  <h3>Concept one: INNER JOIN keeps matches only</h3>
+  <h3><span class="en">Concept one: INNER JOIN keeps matches only</span><span class="l2">概念一：INNER JOIN 只保留匹配的行</span></h3>
   <svg viewBox="0 0 320 110" role="img" aria-label="Two tables, customers and orders; only the rows that find a partner appear in the result" ><title>Two tables, customers and orders; only the rows that find a partner appear in the result</title>
     <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="15" width="90" height="80" rx="6"/><rect x="220" y="15" width="90" height="80" rx="6"/><path d="M100,35 H220"/><path d="M100,60 H220" stroke-dasharray="4 4"/></g>
     <g fill="currentColor" font-size="12" text-anchor="middle"><text x="55" y="40">Ana</text><text x="55" y="60">Ben</text><text x="55" y="80">Caro</text><text x="265" y="40">order 1</text><text x="265" y="80">order 2</text></g>
   </svg>
-  <p>The manual defines it: <q>For each row R1 of T1, the joined table has a row for each row in T2 that satisfies the join condition with R1.</q> The join condition sits in the ON clause. A row with no partner is dropped, and a NULL key never equals anything, so it never has one.</p>
+  <p class="en">The manual defines it: <q>For each row R1 of T1, the joined table has a row for each row in T2 that satisfies the join condition with R1.</q> The join condition sits in the ON clause. A row with no partner is dropped, and a NULL key never equals anything, so it never has one.</p>
+  <p class="l2">手册这样定义：<q>For each row R1 of T1, the joined table has a row for each row in T2 that satisfies the join condition with R1.</q>（意思是：T1 的每一行 R1，T2 中每有一行满足与 R1 的连接条件，结果里就有一行与之配对。）连接条件写在 ON 子句里。没有配对行的那一行会被丢掉，而 NULL 键不等于任何值，所以它永远配不上。</p>
 </section>
 <div id="sample-concept1"></div>
 
 <section class="concept">
-  <h3>Concept two: LEFT JOIN keeps every left row</h3>
+  <h3><span class="en">Concept two: LEFT JOIN keeps every left row</span><span class="l2">概念二：LEFT JOIN 保留左表的每一行</span></h3>
   <svg viewBox="0 0 320 110" role="img" aria-label="Every row of the left table appears; a row with no partner shows NULL on the right" ><title>Every row of the left table appears; a row with no partner shows NULL on the right</title>
     <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="15" width="90" height="80" rx="6"/><rect x="220" y="15" width="90" height="80" rx="6"/><path d="M100,35 H220"/><path d="M100,60 H220" stroke-dasharray="4 4"/></g>
     <g fill="currentColor" font-size="12" text-anchor="middle"><text x="55" y="40">Ana</text><text x="55" y="60">Ben</text><text x="55" y="80">Caro</text><text x="265" y="40">order 1</text><text x="265" y="60">NULL</text><text x="265" y="80">order 2</text></g>
   </svg>
-  <p>The left table is the one named before the join keyword. <q>First, an inner join is performed. Then, for each row in T1 that does not satisfy the join condition with any row in T2, a joined row is added with null values in columns of T2.</q> A left row with several matches appears once per match. To find unmatched rows, test <code>IS NULL</code> on a right-table column.</p>
+  <p class="en">The left table is the one named before the join keyword. <q>First, an inner join is performed. Then, for each row in T1 that does not satisfy the join condition with any row in T2, a joined row is added with null values in columns of T2.</q> A left row with several matches appears once per match. To find unmatched rows, test <code>IS NULL</code> on a right-table column.</p>
+  <p class="l2">左表指写在连接关键字前面的那张表。<q>First, an inner join is performed. Then, for each row in T1 that does not satisfy the join condition with any row in T2, a joined row is added with null values in columns of T2.</q>（意思是：先做一次内连接；然后 T1 中与 T2 任何一行都不满足连接条件的行，各补上一行，T2 的列填 NULL。）一个左表的行有几个匹配，就出现几次。要找没有匹配的行，就对右表的某一列测试 <code>IS NULL</code>。</p>
 </section>
 <div id="sample-concept2"></div>
 
 <section class="concept">
-  <h3>Concept three: ON or WHERE</h3>
+  <h3><span class="en">Concept three: ON or WHERE</span><span class="l2">概念三：放在 ON 还是 WHERE</span></h3>
   <svg viewBox="0 0 320 110" role="img" aria-label="ON decides which rows match; WHERE then removes rows from the finished result" ><title>ON decides which rows match; WHERE then removes rows from the finished result</title>
     <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
-    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="35" width="90" height="40" rx="6"/><rect x="115" y="35" width="90" height="40" rx="6"/><rect x="220" y="35" width="90" height="40" rx="6"/><path d="M100,55 H113" marker-end="url(#a3)"/><path d="M205,55 H218" marker-end="url(#a3)"/></g>
-    <g fill="currentColor" font-size="13" text-anchor="middle"><text x="55" y="60">ON</text><text x="160" y="60">add NULL rows</text><text x="265" y="60">WHERE</text></g>
+    <rect class="node" x="10" y="35" width="90" height="40" rx="6"/><text class="en" x="55" y="60" text-anchor="middle">ON</text><text class="l2" x="55" y="60" text-anchor="middle">ON 匹配</text>
+    <rect class="node" x="115" y="35" width="90" height="40" rx="6"/><text class="en" x="160" y="60" text-anchor="middle">add NULL rows</text><text class="l2" x="160" y="60" text-anchor="middle">补 NULL</text>
+    <rect class="node" x="220" y="35" width="90" height="40" rx="6"/><text class="en" x="265" y="60" text-anchor="middle">WHERE</text><text class="l2" x="265" y="60" text-anchor="middle">筛选结果</text>
+    <path class="arrow" d="M100,55 H113" marker-end="url(#a3)"/><path class="arrow" d="M205,55 H218" marker-end="url(#a3)"/>
   </svg>
-  <p>WHERE runs on the finished result, and a comparison with NULL is never true. A WHERE test on a right-table column therefore removes the unmatched rows, and the LEFT JOIN acts like an INNER JOIN. A test that should only limit which matches count goes in ON. A test on the left table goes in WHERE, since ON never removes left rows.</p>
+  <p class="en">WHERE runs on the finished result, and a comparison with NULL is never true. A WHERE test on a right-table column therefore removes the unmatched rows, and the LEFT JOIN acts like an INNER JOIN. A test that should only limit which matches count goes in ON. A test on the left table goes in WHERE, since ON never removes left rows.</p>
+  <p class="l2">WHERE 作用在已经连好的结果上，而和 NULL 比较永远不为真。所以对右表某一列做 WHERE 测试，会把没有匹配的行删掉，LEFT JOIN 就变得和 INNER JOIN 一样。只想限制哪些匹配算数的测试，写在 ON 里。针对左表的测试写在 WHERE 里，因为 ON 不会删掉左表的行。</p>
 </section>
 <div id="sample-concept3"></div>
 
-<h2>Putting it together</h2>
+<h2><span class="en">Putting it together</span><span class="l2">综合起来</span></h2>
 <section id="together">
-  <p>Say, in your own words, how each node leads to the next: what INNER JOIN drops, what LEFT JOIN adds back, and what WHERE can take away again.</p>
+  <p class="en">Say, in your own words, how each node leads to the next: what INNER JOIN drops, what LEFT JOIN adds back, and what WHERE can take away again.</p>
+  <p class="l2">用你自己的话说说每个节点怎样引出下一个：INNER JOIN 丢掉什么，LEFT JOIN 补回什么，WHERE 又可能再拿走什么。</p>
   <svg viewBox="0 0 640 150" role="img" aria-label="The same map again: INNER JOIN keeps only matches, LEFT JOIN keeps every left row, ON or WHERE decides what survives; write how each leads to the next" ><title>The same map again: INNER JOIN keeps only matches, LEFT JOIN keeps every left row, ON or WHERE decides what survives; write how each leads to the next</title>
-    <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="40" width="170" height="60" rx="8"/><rect x="235" y="40" width="170" height="60" rx="8"/><rect x="460" y="40" width="170" height="60" rx="8"/>
-    <path d="M180,70 H233" marker-end="url(#a1)"/><path d="M405,70 H458" marker-end="url(#a1)"/></g>
-    <g fill="currentColor" font-size="13" text-anchor="middle"><text x="95" y="66">INNER JOIN keeps</text><text x="95" y="84">only matches</text><text x="320" y="66">LEFT JOIN keeps</text><text x="320" y="84">every left row</text><text x="545" y="66">A condition goes in</text><text x="545" y="84">ON or WHERE</text></g>
+    <rect class="node" x="10" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="95" y="66" text-anchor="middle">INNER JOIN keeps</text><text class="en" x="95" y="84" text-anchor="middle">only matches</text>
+    <text class="l2" x="95" y="75" text-anchor="middle">内连接只保留匹配的行</text>
+    <rect class="node" x="235" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="320" y="66" text-anchor="middle">LEFT JOIN keeps</text><text class="en" x="320" y="84" text-anchor="middle">every left row</text>
+    <text class="l2" x="320" y="75" text-anchor="middle">左连接保留左表所有行</text>
+    <rect class="node" x="460" y="40" width="170" height="60" rx="8"/>
+    <text class="en" x="545" y="66" text-anchor="middle">A condition goes in</text><text class="en" x="545" y="84" text-anchor="middle">ON or WHERE</text>
+    <text class="l2" x="545" y="75" text-anchor="middle">条件放 ON 或 WHERE</text>
+    <path class="arrow" d="M180,70 H233" marker-end="url(#a1)"/><path class="arrow" d="M405,70 H458" marker-end="url(#a1)"/>
   </svg>
 </section>
 <div id="sample-together"></div>
 
-<h2>Terms on this page</h2>
-<p>Read these before the practice. In a question, a dotted term opens its definition. Opening one is allowed, but that question then counts as guessing.</p>
+<h2><span class="en">Terms on this page</span><span class="l2">本页术语</span></h2>
+<p class="en">Read these before the practice. In a question, a dotted term opens its definition. Opening one is allowed, but that question then counts as guessing.</p>
+<p class="l2">做练习之前先读一遍。题目里带点的术语可以点开看定义。点开是允许的，但这道题就按蒙的算。</p>
 <div id="glossary"></div>
 
-<h2>Practice</h2>
+<h2><span class="en">Practice</span><span class="l2">练习</span></h2>
 <div class="note">
-  <strong>Closed book.</strong> While you answer a scored question, do not scroll back to the explanation, open the reference sheet or any other source, or ask anyone. Scrolling up to the glossary block counts as scrolling back. Opening a dotted term inside the question is the one exception, and it makes the question a guess. Mark each answer sure only if you can say why; a right answer from common-sense elimination is a guess. After checking, mark whether your reason was right.
+  <p class="en"><strong>Closed book.</strong> While you answer a scored question, do not scroll back to the explanation, open the reference sheet or any other source, or ask anyone. Scrolling up to the glossary block counts as scrolling back. Opening a dotted term inside the question is the one exception, and it makes the question a guess. Mark each answer sure only if you can say why; a right answer from common-sense elimination is a guess. After checking, mark whether your reason was right.</p>
+  <p class="l2"><strong>闭卷。</strong>回答计分题时，不要往回翻到讲解，不要打开参考页或其他资料，也不要问别人。往上翻到术语区也算往回翻。题目里点开带点的术语是唯一的例外，这样做会让这道题按蒙的算。只有说得出理由时才标“确定”；靠常识排除蒙对的，算蒙的。检查之后，标记你的理由对不对。</p>
 </div>
 <div id="quiz"></div>
 
-<h2>Explain it back</h2>
-<p>Close this page. Closed book. In three or four sentences, as if to a smart 12-year-old, explain which rows an INNER JOIN and a LEFT JOIN return, and why a WHERE on the right table can undo a LEFT JOIN. Bring it to your coach; that is the start of your next check.</p>
+<h2><span class="en">Explain it back</span><span class="l2">复述一遍</span></h2>
+<p class="en">Close this page. Closed book. In three or four sentences, as if to a smart 12-year-old, explain which rows an INNER JOIN and a LEFT JOIN return, and why a WHERE on the right table can undo a LEFT JOIN. Bring it to your coach; that is the start of your next check.</p>
+<p class="l2">关掉这个页面，闭卷。用三四句话，像讲给一个聪明的 12 岁孩子听那样，说明 INNER JOIN 和 LEFT JOIN 各返回哪些行，以及为什么对右表的 WHERE 会抵消 LEFT JOIN。把它带给你的教练，这是下次检查的开始。</p>
 <div id="redraw"></div>
 
-<h2>Feedback on this page</h2>
-<p>Optional, 30 seconds. It goes into your result line so the coach can fix the lesson.</p>
+<h2><span class="en">Feedback on this page</span><span class="l2">对本页的反馈</span></h2>
+<p class="en">Optional, 30 seconds. It goes into your result line so the coach can fix the lesson.</p>
+<p class="l2">可选，30 秒。它会写进你的结果行，教练可以据此改进这一课。</p>
 <div id="feedback"></div>
 
-<h2>Your result</h2>
-<p>Copy this line and paste it to your coach so it goes into your learning log.</p>
+<h2><span class="en">Your result</span><span class="l2">你的结果</span></h2>
+<p class="en">Copy this line and paste it to your coach so it goes into your learning log.</p>
+<p class="l2">复制这一行，贴给你的教练，它会记进你的学习日志。</p>
 <div class="result" id="result"></div>
-<p class="row" style="margin-top:.6rem"><button id="copy">Copy result</button></p>
+<p class="row" style="margin-top:.6rem"><button id="copy"><span class="en">Copy result</span><span class="l2">复制结果</span></button></p>
 
-<h2>Read next</h2>
-<p><strong>Primary source:</strong> <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">PostgreSQL manual, Table Expressions</a>. It gives the exact definition of each join type, which every question here applies.</p>
-<p><strong>Also useful:</strong> <a href="https://blog.jooq.org/the-difference-between-sqls-join-on-clause-and-the-where-clause">Eder, the difference between JOIN ON and WHERE</a>, a worked example of concept three; <a href="https://modern-sql.com/concept/null">Modern SQL on NULL</a>, why a NULL comparison is never true; <a href="https://sqlzoo.net/wiki/Using_Null">SQLZoo, Using NULL</a>, for practice.</p>
+<h2><span class="en">Read next</span><span class="l2">接着读</span></h2>
+<p class="en"><strong>Primary source:</strong> <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">PostgreSQL manual, Table Expressions</a>. It gives the exact definition of each join type, which every question here applies.</p>
+<p class="l2"><strong>主要资料：</strong><a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">PostgreSQL 手册，Table Expressions</a>。它给出每种连接类型的准确定义，这里每道题用的都是这些定义。</p>
+<p class="en"><strong>Also useful:</strong> <a href="https://blog.jooq.org/the-difference-between-sqls-join-on-clause-and-the-where-clause">Eder, the difference between JOIN ON and WHERE</a>, a worked example of concept three; <a href="https://modern-sql.com/concept/null">Modern SQL on NULL</a>, why a NULL comparison is never true; <a href="https://sqlzoo.net/wiki/Using_Null">SQLZoo, Using NULL</a>, for practice.</p>
+<p class="l2"><strong>还可以看：</strong><a href="https://blog.jooq.org/the-difference-between-sqls-join-on-clause-and-the-where-clause">Eder，JOIN ON 与 WHERE 的区别</a>，概念三的详细例子；<a href="https://modern-sql.com/concept/null">Modern SQL 谈 NULL</a>，讲为什么和 NULL 比较永远不为真；<a href="https://sqlzoo.net/wiki/Using_Null">SQLZoo，Using NULL</a>，可以拿来练习。</p>
 
 <ol class="sources">
   <li id="s1">PostgreSQL Global Development Group, <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN">Table Expressions: Joined Tables</a> (current manual).</li>
@@ -114,142 +145,153 @@
 window.LESSON = {
   id: "0001",
   kind: "lesson",
+  concepts: ["inner-join", "left-join", "on-vs-where"],
   reason: true,
   glossary: [
-    { term: "ON clause", def: "The condition after ON that decides which pairs of rows count as a match." },
-    { term: "left table", def: "The table named before the join keyword; a LEFT JOIN keeps all of its rows." },
-    { term: "NULL", def: "A marker for a missing value; a comparison with NULL is never true." },
-    { term: "INNER JOIN", def: "A join that keeps only the pairs of rows that satisfy the join condition." },
-    { term: "LEFT JOIN", def: "An inner join plus one row for each left row with no match, filled with NULL on the right." }
+    { term: { en: "ON clause", l2: "ON 子句" }, def: { en: "The condition after ON that decides which pairs of rows count as a match.", l2: "写在 ON 后面的条件，决定哪些行配成一对才算匹配。" } },
+    { term: { en: "left table", l2: "左表" }, def: { en: "The table named before the join keyword; a LEFT JOIN keeps all of its rows.", l2: "写在连接关键字前面的那张表；LEFT JOIN 会保留它的所有行。" } },
+    { term: { en: "NULL", l2: "NULL" }, def: { en: "A marker for a missing value; a comparison with NULL is never true.", l2: "表示缺失值的标记；和 NULL 比较永远不为真。" } },
+    { term: { en: "INNER JOIN", l2: "INNER JOIN" }, def: { en: "A join that keeps only the pairs of rows that satisfy the join condition.", l2: "只保留满足连接条件的行对的连接。" } },
+    { term: { en: "LEFT JOIN", l2: "LEFT JOIN" }, def: { en: "An inner join plus one row for each left row with no match, filled with NULL on the right.", l2: "在内连接的基础上，给每个没有匹配的左表行补一行，右表的列填 NULL。" } }
   ],
   recall: [
-    { prompt: "What does WHERE do to the rows of a SELECT?", answer: "It keeps only the rows for which the condition is true." }
+    { prompt: { en: "What does WHERE do to the rows of a SELECT?", l2: "WHERE 对 SELECT 的行起什么作用？" }, answer: { en: "It keeps only the rows for which the condition is true.", l2: "只保留条件为真的行。" } }
   ],
   questions: [
     {
       sample: true, at: "concept1",
-      stem: "customers holds Ana, Ben and Caro. orders holds two orders for Ana and one for Caro, and none for Ben. What does customers INNER JOIN orders ON orders.customer_id = customers.id return?",
+      stem: { en: "customers holds Ana, Ben and Caro. orders holds two orders for Ana and one for Caro, and none for Ben. What does customers INNER JOIN orders ON orders.customer_id = customers.id return?", l2: "customers 表里有 Ana、Ben 和 Caro。orders 表里 Ana 有两个订单，Caro 有一个，Ben 没有。customers INNER JOIN orders ON orders.customer_id = customers.id 会返回什么？" },
       options: [
-        { text: "Three rows, and Ben is absent", correct: true, why: "Each order pairs with its customer, giving Ana twice and Caro once. Ben has no partner, so an inner join drops him. The rule: no match, no row." },
-        { text: "Four rows, with Ben shown beside an empty order", correct: false, why: "This confuses the inner join with a join that adds unmatched rows back. That behaviour belongs to LEFT JOIN, which is the next concept." },
-        { text: "Two rows, one for each customer who ordered", correct: false, why: "It assumes a join returns one row per customer. A join returns one row per matching pair, so Ana's two orders give two rows." }
+        { text: { en: "Three rows, and Ben is absent", l2: "三行，没有 Ben" }, correct: true, why: { en: "Each order pairs with its customer, giving Ana twice and Caro once. Ben has no partner, so an inner join drops him. The rule: no match, no row.", l2: "每个订单和它的客户配成一对，Ana 出现两次，Caro 出现一次。Ben 没有配对，内连接就把他丢掉。规则是：没有匹配，就没有这一行。" } },
+        { text: { en: "Four rows, with Ben shown beside an empty order", l2: "四行，Ben 也在，旁边的订单为空" }, correct: false, why: { en: "This confuses the inner join with a join that adds unmatched rows back. That behaviour belongs to LEFT JOIN, which is the next concept.", l2: "这是把内连接和会补回未匹配行的连接混在一起了。补回未匹配行是 LEFT JOIN 的行为，那是下一个概念。" } },
+        { text: { en: "Two rows, one for each customer who ordered", l2: "两行，每个下过单的客户一行" }, correct: false, why: { en: "It assumes a join returns one row per customer. A join returns one row per matching pair, so Ana's two orders give two rows.", l2: "这是以为连接每个客户只返回一行。连接对每个匹配的行对返回一行，所以 Ana 的两个订单会给出两行。" } }
       ]
     },
     {
       sample: true, at: "concept2",
-      stem: "Same tables. What does customers LEFT JOIN orders ON orders.customer_id = customers.id return?",
+      stem: { en: "Same tables. What does customers LEFT JOIN orders ON orders.customer_id = customers.id return?", l2: "表同上。customers LEFT JOIN orders ON orders.customer_id = customers.id 会返回什么？" },
       options: [
-        { text: "Four rows: Ana twice, Ben with NULL order columns, Caro once", correct: true, why: "The inner join result gives Ana twice and Caro once. Ben has no match, so one extra row is added with NULL on the right. A left row appears at least once." },
-        { text: "Three rows, with Ben absent", correct: false, why: "That is the inner join result. It would be right only if Ben were not in the left table at all." },
-        { text: "Three rows, one per customer, with Ana's two orders combined", correct: false, why: "A join never merges rows by itself. Combining needs a grouping step, which this page does not cover." }
+        { text: { en: "Four rows: Ana twice, Ben with NULL order columns, Caro once", l2: "四行：Ana 两次，Ben 一次且订单列为 NULL，Caro 一次" }, correct: true, why: { en: "The inner join result gives Ana twice and Caro once. Ben has no match, so one extra row is added with NULL on the right. A left row appears at least once.", l2: "内连接的结果里 Ana 两次、Caro 一次。Ben 没有匹配，就多补一行，右边填 NULL。左表的行至少出现一次。" } },
+        { text: { en: "Three rows, with Ben absent", l2: "三行，没有 Ben" }, correct: false, why: { en: "That is the inner join result. It would be right only if Ben were not in the left table at all.", l2: "这是内连接的结果。只有 Ben 根本不在左表里，这个答案才对。" } },
+        { text: { en: "Three rows, one per customer, with Ana's two orders combined", l2: "三行，每个客户一行，Ana 的两个订单合并" }, correct: false, why: { en: "A join never merges rows by itself. Combining needs a grouping step, which this page does not cover.", l2: "连接自己不会合并行。合并需要分组这一步，本页没有讲。" } }
       ]
     },
     {
       sample: true, at: "concept3",
-      stem: "A report lists every customer. Orders must be shown only when their status is paid. Where does the status test go in customers LEFT JOIN orders?",
+      stem: { en: "A report lists every customer. Orders must be shown only when their status is paid. Where does the status test go in customers LEFT JOIN orders?", l2: "一份报表要列出每个客户，订单只在状态为 paid 时显示。在 customers LEFT JOIN orders 里，状态测试写在哪里？" },
       options: [
-        { text: "In the ON clause, next to the key test", correct: true, why: "ON limits which orders count as a match, and customers with no paid order still get their NULL row. This keeps the whole left table." },
-        { text: "In a WHERE after the join", correct: false, why: "WHERE runs on the result, where the NULL rows fail the test. Ben would disappear, and the join would act like an inner join." },
-        { text: "Nowhere; a LEFT JOIN cannot filter the right table", correct: false, why: "It can, as long as the test is in ON. Filtering the right table and keeping the left table are compatible." }
+        { text: { en: "In the ON clause, next to the key test", l2: "写在 ON 子句里，紧挨着键的测试" }, correct: true, why: { en: "ON limits which orders count as a match, and customers with no paid order still get their NULL row. This keeps the whole left table.", l2: "ON 限定哪些订单算匹配，没有已付款订单的客户仍然得到他们的 NULL 行。这样整张左表都保留下来。" } },
+        { text: { en: "In a WHERE after the join", l2: "写在连接之后的 WHERE 里" }, correct: false, why: { en: "WHERE runs on the result, where the NULL rows fail the test. Ben would disappear, and the join would act like an inner join.", l2: "WHERE 作用在结果上，NULL 行通不过这个测试。Ben 会消失，连接就变得像内连接。" } },
+        { text: { en: "Nowhere; a LEFT JOIN cannot filter the right table", l2: "哪里都不行；LEFT JOIN 不能筛选右表" }, correct: false, why: { en: "It can, as long as the test is in ON. Filtering the right table and keeping the left table are compatible.", l2: "可以，只要测试写在 ON 里。筛选右表和保留左表并不冲突。" } }
       ]
     },
     {
       sample: true, at: "together",
-      stem: "customers has a region column. A report must list every customer in region EU, with only their paid orders. Which query does this?",
+      stem: { en: "customers has a region column. A report must list every customer in region EU, with only their paid orders. Which query does this?", l2: "customers 表有一个 region 列。报表要列出地区为 EU 的每个客户，并且只带他们已付款的订单。哪条查询能做到？" },
       options: [
-        { text: "LEFT JOIN, with the paid test in ON and the region test in WHERE", correct: true, why: "The paid test belongs on the right table, so it goes in ON. The region test is on the left table, so it goes in WHERE, where it removes left rows as asked." },
-        { text: "LEFT JOIN, with both tests in WHERE", correct: false, why: "The paid test then removes the NULL rows, so EU customers with no paid order vanish. It is right only if such customers should be hidden." },
-        { text: "INNER JOIN, with both tests in ON", correct: false, why: "An inner join drops EU customers with no paid order. The report must list every EU customer, so those rows are needed." }
+        { text: { en: "LEFT JOIN, with the paid test in ON and the region test in WHERE", l2: "LEFT JOIN，已付款测试写在 ON，地区测试写在 WHERE" }, correct: true, why: { en: "The paid test belongs on the right table, so it goes in ON. The region test is on the left table, so it goes in WHERE, where it removes left rows as asked.", l2: "已付款测试针对右表，所以写在 ON。地区测试针对左表，所以写在 WHERE，按要求删掉左表的行。" } },
+        { text: { en: "LEFT JOIN, with both tests in WHERE", l2: "LEFT JOIN，两个测试都写在 WHERE" }, correct: false, why: { en: "The paid test then removes the NULL rows, so EU customers with no paid order vanish. It is right only if such customers should be hidden.", l2: "这样已付款测试会删掉 NULL 行，没有已付款订单的 EU 客户就消失了。只有这类客户本来就该隐藏时，它才对。" } },
+        { text: { en: "INNER JOIN, with both tests in ON", l2: "INNER JOIN，两个测试都写在 ON" }, correct: false, why: { en: "An inner join drops EU customers with no paid order. The report must list every EU customer, so those rows are needed.", l2: "内连接会丢掉没有已付款订单的 EU 客户。报表要列出每个 EU 客户，这些行是需要的。" } }
       ]
     },
     {
-      stem: "A support tool must list customers who have never placed an order. Which query finds them?",
+      concept: "left-join",
+      stem: { en: "A support tool must list customers who have never placed an order. Which query finds them?", l2: "客服工具要列出从未下过单的客户。哪条查询能找到他们？" },
       options: [
-        { text: "customers LEFT JOIN orders, then WHERE orders.id IS NULL", correct: true, why: "Unmatched customers are the rows where every right column is NULL, so testing a right key for IS NULL isolates them. This is the one case where a WHERE on the right table is the goal." },
-        { text: "customers INNER JOIN orders, then WHERE orders.id IS NULL", correct: false, why: "An inner join has already dropped every customer without an order, so nothing is left to test. People reach for it because IS NULL looks like the answer by itself." },
-        { text: "customers LEFT JOIN orders, then WHERE orders.id IS NOT NULL", correct: false, why: "This keeps the customers who did order, the opposite group. It would be right for a list of active buyers." },
-        { text: "orders LEFT JOIN customers, then WHERE customers.id IS NULL", correct: false, why: "Swapping the tables finds orders that have no customer, not customers that have no orders. The left table decides which rows are protected." }
+        { text: { en: "customers LEFT JOIN orders, then WHERE orders.id IS NULL", l2: "customers LEFT JOIN orders，先连接，然后再加 WHERE orders.id IS NULL" }, correct: true, why: { en: "Unmatched customers are the rows where every right column is NULL, so testing a right key for IS NULL isolates them. This is the one case where a WHERE on the right table is the goal.", l2: "没有匹配的客户，就是右表所有列都为 NULL 的那些行，所以对右表的键测试 IS NULL 就能把他们挑出来。这是对右表写 WHERE 恰好就是目的的唯一情形。" } },
+        { text: { en: "customers INNER JOIN orders, then WHERE orders.id IS NULL", l2: "customers INNER JOIN orders，再加 WHERE orders.id IS NULL" }, correct: false, why: { en: "An inner join has already dropped every customer without an order, so nothing is left to test. People reach for it because IS NULL looks like the answer by itself.", l2: "内连接已经丢掉了每个没有订单的客户，没有东西可测了。人们会选它，是因为 IS NULL 看上去自己就是答案。" } },
+        { text: { en: "customers LEFT JOIN orders, then WHERE orders.id IS NOT NULL", l2: "customers LEFT JOIN orders，再加 WHERE orders.id IS NOT NULL" }, correct: false, why: { en: "This keeps the customers who did order, the opposite group. It would be right for a list of active buyers.", l2: "这保留的是下过单的客户，正好是相反的一组。如果要的是活跃买家名单，它才对。" } },
+        { text: { en: "orders LEFT JOIN customers, then WHERE customers.id IS NULL", l2: "orders LEFT JOIN customers，再加 WHERE customers.id IS NULL" }, correct: false, why: { en: "Swapping the tables finds orders that have no customer, not customers that have no orders. The left table decides which rows are protected.", l2: "把两张表对调，找到的是没有客户的订单，而不是没有订单的客户。左表决定哪些行受到保护。" } }
       ]
     },
     {
-      stem: "An analyst runs: SELECT c.name, o.total FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.total > 50. Ben has no orders, and the analyst expected a Ben row with NULL. Which statements explain why Ben is missing?",
+      concept: "on-vs-where",
+      stem: { en: "An analyst runs: SELECT c.name, o.total FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.total > 50. Ben has no orders, and the analyst expected a Ben row with NULL. Which statements explain why Ben is missing?", l2: "一位分析师运行：SELECT c.name, o.total FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.total > 50。Ben 没有订单，分析师本以为会看到一行 Ben 加 NULL。下面哪些说法解释了 Ben 为什么不见了？" },
       options: [
-        { text: "The WHERE test on total is not true for NULL", correct: true, why: "The join did add Ben with NULL, then WHERE removed him. A comparison with NULL is never true, which is why a right-table test undoes a LEFT JOIN." },
-        { text: "A LEFT JOIN drops unmatched rows whenever the query has any WHERE", correct: false, why: "The join does not change when WHERE is present. Only a test that fails on NULL removes the row, and a WHERE on a left column or an IS NULL test would keep it." },
-        { text: "The customers table lacks a Ben row", correct: false, why: "The analyst says Ben has no orders, so he is in customers. If he were absent there, no join with customers on the left could show him." },
-        { text: "The ON clause must also mention total", correct: false, why: "Adding total to ON would stop the discard only by moving the test there. Having ON mention a column does not by itself keep unmatched rows." }
+        { text: { en: "The WHERE test on total is not true for NULL", l2: "对 total 的 WHERE 测试遇到 NULL 不为真" }, correct: true, why: { en: "The join did add Ben with NULL, then WHERE removed him. A comparison with NULL is never true, which is why a right-table test undoes a LEFT JOIN.", l2: "连接确实补上了 Ben 和 NULL，随后 WHERE 把他删掉了。和 NULL 比较永远不为真，这就是对右表的测试会抵消 LEFT JOIN 的原因。" } },
+        { text: { en: "A LEFT JOIN drops unmatched rows whenever the query has any WHERE", l2: "只要查询里有 WHERE，LEFT JOIN 就会丢掉没有匹配的行" }, correct: false, why: { en: "The join does not change when WHERE is present. Only a test that fails on NULL removes the row, and a WHERE on a left column or an IS NULL test would keep it.", l2: "有没有 WHERE，连接本身都不变。只有遇到 NULL 通不过的测试才会删掉这一行，而针对左表列的 WHERE 或者 IS NULL 测试会把它留下。" } },
+        { text: { en: "The customers table lacks a Ben row", l2: "customers 表里没有 Ben 这一行" }, correct: false, why: { en: "The analyst says Ben has no orders, so he is in customers. If he were absent there, no join with customers on the left could show him.", l2: "分析师说 Ben 没有订单，说明他在 customers 里。如果他不在那里，customers 在左边的连接也不可能显示他。" } },
+        { text: { en: "The ON clause must also mention total", l2: "ON 子句里也必须提到 total" }, correct: false, why: { en: "Adding total to ON would stop the discard only by moving the test there. Having ON mention a column does not by itself keep unmatched rows.", l2: "把 total 加进 ON，只是把测试挪到了那里，才不再被删掉。ON 里提到某一列，本身并不能保住未匹配的行。" } }
       ]
     },
     {
-      stem: "Same query. A customer whose orders are all 50 or less must still appear, with NULL in total, and orders over 50 must show normally. Which change fixes it?",
+      concept: "on-vs-where",
+      stem: { en: "Same query. A customer whose orders are all 50 or less must still appear, with NULL in total, and orders over 50 must show normally. Which change fixes it?", l2: "查询同上。订单金额全部不超过 50 的客户也必须出现，total 显示 NULL，而超过 50 的订单要正常显示。哪种修改能做到？" },
       options: [
-        { text: "Move the total test into ON and remove the WHERE", correct: true, why: "In ON the test only decides which orders match. Customers left with no matching order get their NULL row from the join." },
-        { text: "Change LEFT JOIN to INNER JOIN", correct: false, why: "An inner join drops every customer without a matching order, which is what went wrong. It suits a report of customers with large orders only." },
-        { text: "Keep the WHERE and add OR o.total IS NULL as a second condition", correct: false, why: "It rescues customers with no orders at all, but a customer whose orders are all small has non-NULL totals and is still removed. It looks complete because it covers the case the analyst noticed." },
-        { text: "Change > 50 to >= 50", correct: false, why: "The boundary is not the problem. The test still runs after the join and still discards NULL rows." }
+        { text: { en: "Move the total test into ON and remove the WHERE", l2: "把 total 测试移进 ON，并去掉 WHERE" }, correct: true, why: { en: "In ON the test only decides which orders match. Customers left with no matching order get their NULL row from the join.", l2: "在 ON 里，这个测试只决定哪些订单算匹配。没有匹配订单的客户，由连接补上他们的 NULL 行。" } },
+        { text: { en: "Change LEFT JOIN to INNER JOIN", l2: "把 LEFT JOIN 改成 INNER JOIN" }, correct: false, why: { en: "An inner join drops every customer without a matching order, which is what went wrong. It suits a report of customers with large orders only.", l2: "内连接会丢掉每个没有匹配订单的客户，而这正是出错的地方。它只适合只看大额订单客户的报表。" } },
+        { text: { en: "Keep the WHERE and add OR o.total IS NULL as a second condition", l2: "保留 WHERE，再加上 OR o.total IS NULL 作为第二个条件" }, correct: false, why: { en: "It rescues customers with no orders at all, but a customer whose orders are all small has non-NULL totals and is still removed. It looks complete because it covers the case the analyst noticed.", l2: "它能救回完全没有订单的客户，但订单都很小的客户 total 不是 NULL，仍然会被删掉。它看起来完整，是因为它覆盖了分析师注意到的那种情况。" } },
+        { text: { en: "Change > 50 to >= 50", l2: "把 > 50 改成 >= 50" }, correct: false, why: { en: "The boundary is not the problem. The test still runs after the join and still discards NULL rows.", l2: "问题不在边界。这个测试仍然在连接之后运行，仍然会删掉 NULL 行。" } }
       ]
     },
     {
-      stem: "customers has 5 rows and orders has 8 rows. Every order belongs to a customer, and 2 customers have no orders. How many rows does customers LEFT JOIN orders return?",
+      concept: "left-join",
+      stem: { en: "customers has 5 rows and orders has 8 rows. Every order belongs to a customer, and 2 customers have no orders. How many rows does customers LEFT JOIN orders return?", l2: "customers 有 5 行，orders 有 8 行。每个订单都属于某个客户，其中 2 个客户没有订单。customers LEFT JOIN orders 会返回多少行？" },
       options: [
-        { text: "Ten rows, two with NULL order columns", correct: true, why: "The eight orders each give one matched row. The two customers without orders add one NULL row each. A left row with several matches appears once per match, so the count can exceed the left table." },
-        { text: "Five rows, one per customer in the table", correct: false, why: "This treats the join as lookup that preserves the left row count. That holds only when each customer has at most one order." },
-        { text: "Eight rows, one per order, none with NULL", correct: false, why: "This is the inner join count. The two customers with no orders are the rows a LEFT JOIN adds back." },
-        { text: "Thirteen rows, all customers plus all orders", correct: false, why: "A join pairs rows by the ON condition rather than stacking the tables. Adding the sizes would be right for stacking rows, not for joining." }
+        { text: { en: "Ten rows, two with NULL order columns", l2: "十行，其中两行的订单列为 NULL" }, correct: true, why: { en: "The eight orders each give one matched row. The two customers without orders add one NULL row each. A left row with several matches appears once per match, so the count can exceed the left table.", l2: "八个订单各给出一行匹配的行。两个没有订单的客户各补一行 NULL。左表的一行有几个匹配就出现几次，所以总行数可以超过左表的行数。" } },
+        { text: { en: "Five rows, one per customer in the table", l2: "五行，表里每个客户一行" }, correct: false, why: { en: "This treats the join as lookup that preserves the left row count. That holds only when each customer has at most one order.", l2: "这是把连接当成保持左表行数的查找。只有每个客户最多一个订单时，这才成立。" } },
+        { text: { en: "Eight rows, one per order, none with NULL", l2: "八行，每个订单一行，没有 NULL" }, correct: false, why: { en: "This is the inner join count. The two customers with no orders are the rows a LEFT JOIN adds back.", l2: "这是内连接的行数。两个没有订单的客户，正是 LEFT JOIN 补回来的行。" } },
+        { text: { en: "Thirteen rows, all customers plus all orders", l2: "十三行，所有客户加上所有订单" }, correct: false, why: { en: "A join pairs rows by the ON condition rather than stacking the tables. Adding the sizes would be right for stacking rows, not for joining.", l2: "连接按 ON 条件给行配对，并不是把两张表叠在一起。把行数相加适用于叠加，不适用于连接。" } }
       ]
     },
     {
-      stem: "A report must list every customer in region EU, each with their orders, and EU customers with no orders must still appear. Region is a column of customers. Where does the region test go in customers LEFT JOIN orders?",
+      concept: "on-vs-where",
+      stem: { en: "A report must list every customer in region EU, each with their orders, and EU customers with no orders must still appear. Region is a column of customers. Where does the region test go in customers LEFT JOIN orders?", l2: "报表要列出地区为 EU 的每个客户和他们的订单，没有订单的 EU 客户也必须出现。region 是 customers 的一列。在 customers LEFT JOIN orders 里，地区测试写在哪里？" },
       options: [
-        { text: "In WHERE after the join", correct: true, why: "Region is a left-table column and WHERE removes left rows as intended. EU customers without orders stay, since their region is not NULL." },
-        { text: "In ON, after the key test", correct: false, why: "In a LEFT JOIN, ON never removes left rows, so every customer in every region would still appear. It would filter the right side only, which is not the goal." },
-        { text: "In ON, with INNER JOIN instead of LEFT JOIN", correct: false, why: "The test would work, but the inner join then drops EU customers who have no orders. The report needs them, so the join type must stay LEFT." },
-        { text: "In WHERE, written as region = 'EU' OR orders.id IS NULL", correct: false, why: "The extra clause also lets in unmatched customers from other regions. It looks careful, but it widens the report past EU." }
+        { text: { en: "In WHERE after the join", l2: "写在连接之后的 WHERE 里" }, correct: true, why: { en: "Region is a left-table column and WHERE removes left rows as intended. EU customers without orders stay, since their region is not NULL.", l2: "region 是左表的列，WHERE 按预期删掉左表的行。没有订单的 EU 客户会留下，因为他们的地区不是 NULL。" } },
+        { text: { en: "In ON, after the key test", l2: "写在 ON 里，放在键的测试后面" }, correct: false, why: { en: "In a LEFT JOIN, ON never removes left rows, so every customer in every region would still appear. It would filter the right side only, which is not the goal.", l2: "在 LEFT JOIN 里，ON 不会删掉左表的行，所以每个地区的每个客户仍然会出现。它只会筛右边，这不是目标。" } },
+        { text: { en: "In ON, with INNER JOIN instead of LEFT JOIN", l2: "写在 ON 里，并把 LEFT JOIN 换成 INNER JOIN" }, correct: false, why: { en: "The test would work, but the inner join then drops EU customers who have no orders. The report needs them, so the join type must stay LEFT.", l2: "测试本身能起作用，但内连接随后会丢掉没有订单的 EU 客户。报表需要他们，所以连接类型必须保持 LEFT。" } },
+        { text: { en: "In WHERE, written as region = 'EU' OR orders.id IS NULL", l2: "写在 WHERE 里，写成 region = 'EU' OR orders.id IS NULL" }, correct: false, why: { en: "The extra clause also lets in unmatched customers from other regions. It looks careful, but it widens the report past EU.", l2: "多出来的这个子句，也会放进其他地区没有匹配的客户。它看上去很谨慎，却把报表扩大到了 EU 之外。" } }
       ]
     },
     {
-      stem: "Which of these queries could return a customer who has no orders? Assume the key test is written in ON.",
+      concept: "left-join",
+      stem: { en: "Which of these queries could return a customer who has no orders? Assume the key test is written in ON.", l2: "下面哪些查询可能返回没有订单的客户？假设键的测试写在 ON 里。" },
       options: [
-        { text: "customers LEFT JOIN orders, with no WHERE", correct: true, why: "The left table is customers, and an unmatched customer gets a NULL row. With no WHERE, nothing removes it." },
-        { text: "customers LEFT JOIN orders, with the paid test in ON", correct: true, why: "A test in ON only limits which orders match. Customers with no paid order still get their NULL row." },
-        { text: "orders LEFT JOIN customers, with no WHERE", correct: false, why: "This protects orders, not customers. A customer with no orders has no row on the left side and never appears." },
-        { text: "customers INNER JOIN orders", correct: false, why: "An inner join keeps matched pairs only, so a customer with no orders is dropped. It is the right join only when unmatched rows are unwanted." },
-        { text: "customers LEFT JOIN orders, with the paid test in WHERE", correct: false, why: "The test is not true for NULL, so unmatched customers are discarded after the join. Moving it into ON would keep them." }
+        { text: { en: "customers LEFT JOIN orders, with no WHERE", l2: "customers LEFT JOIN orders，没有 WHERE" }, correct: true, why: { en: "The left table is customers, and an unmatched customer gets a NULL row. With no WHERE, nothing removes it.", l2: "左表是 customers，没有匹配的客户会得到一行 NULL。没有 WHERE，就没有东西把它删掉。" } },
+        { text: { en: "customers LEFT JOIN orders, with the paid test in ON", l2: "customers LEFT JOIN orders，已付款测试写在 ON" }, correct: true, why: { en: "A test in ON only limits which orders match. Customers with no paid order still get their NULL row.", l2: "写在 ON 里的测试只限定哪些订单算匹配。没有已付款订单的客户仍然得到他们的 NULL 行。" } },
+        { text: { en: "orders LEFT JOIN customers, with no WHERE", l2: "orders LEFT JOIN customers，没有 WHERE" }, correct: false, why: { en: "This protects orders, not customers. A customer with no orders has no row on the left side and never appears.", l2: "这保护的是订单，不是客户。没有订单的客户在左边没有对应的行，永远不会出现。" } },
+        { text: { en: "customers INNER JOIN orders", l2: "customers INNER JOIN orders" }, correct: false, why: { en: "An inner join keeps matched pairs only, so a customer with no orders is dropped. It is the right join only when unmatched rows are unwanted.", l2: "内连接只保留匹配的行对，没有订单的客户会被丢掉。只有不想要未匹配行时，它才是合适的连接。" } },
+        { text: { en: "customers LEFT JOIN orders, with the paid test in WHERE", l2: "customers LEFT JOIN orders，已付款测试写在 WHERE" }, correct: false, why: { en: "The test is not true for NULL, so unmatched customers are discarded after the join. Moving it into ON would keep them.", l2: "这个测试遇到 NULL 不为真，所以没有匹配的客户会在连接之后被丢弃。把它移进 ON 就能保住他们。" } }
       ]
     },
     {
-      stem: "In a code review, a colleague says: \"A LEFT JOIN from customers always returns exactly as many rows as customers has.\" Which reply is correct?",
+      concept: "left-join",
+      stem: { en: "In a code review, a colleague says: \"A LEFT JOIN from customers always returns exactly as many rows as customers has.\" Which reply is correct?", l2: "代码评审时，一位同事说：“从 customers 出发的 LEFT JOIN，返回的行数永远正好等于 customers 的行数。”下面哪个回应是对的？" },
       options: [
-        { text: "It is wrong when any customer has more than one matching order", correct: true, why: "Each match gets its own row, so a customer with three orders appears three times. The claim holds only for a one-to-one relationship." },
-        { text: "It is right; one row per left row is guaranteed", correct: false, why: "It mixes up keeping every left row with keeping only one. The guarantee is a minimum of one row each, not a maximum." },
-        { text: "It is right unless the key column contains NULL", correct: false, why: "A NULL key gives that customer one NULL-filled row and does not change the count. The count grows only through multiple matches." },
-        { text: "It is wrong only when the ON clause uses a non-key column", correct: false, why: "The column used in ON does not matter for the rule. Any condition that matches several right rows to one left row multiplies it." }
+        { text: { en: "It is wrong when any customer has more than one matching order", l2: "只要有客户的匹配订单不止一个，这话就是错的" }, correct: true, why: { en: "Each match gets its own row, so a customer with three orders appears three times. The claim holds only for a one-to-one relationship.", l2: "每个匹配各占一行，所以有三个订单的客户会出现三次。这个说法只在一对一的关系里才成立。" } },
+        { text: { en: "It is right; one row per left row is guaranteed", l2: "这话是对的；每个左表行保证只有一行" }, correct: false, why: { en: "It mixes up keeping every left row with keeping only one. The guarantee is a minimum of one row each, not a maximum.", l2: "这是把保留每个左表行和只保留一行混为一谈。保证的是每个至少一行，而不是最多一行。" } },
+        { text: { en: "It is right unless the key column contains NULL", l2: "这话是对的，除非键所在的列含有 NULL" }, correct: false, why: { en: "A NULL key gives that customer one NULL-filled row and does not change the count. The count grows only through multiple matches.", l2: "键为 NULL 的客户得到一行填满 NULL 的行，行数不会变。只有多个匹配才会让行数增加。" } },
+        { text: { en: "It is wrong only when the ON clause uses a non-key column", l2: "只有 ON 子句用了非键列时，这话才是错的" }, correct: false, why: { en: "The column used in ON does not matter for the rule. Any condition that matches several right rows to one left row multiplies it.", l2: "ON 里用哪一列，对这条规则没有影响。只要某个条件让一个左表行匹配到多个右表行，它就会被放大。" } }
       ]
     },
     {
-      stem: "orders holds some guest orders whose customer_id is NULL. Finance wants every order in the report, with the customer name when there is one. Which query does this?",
+      concept: "left-join",
+      stem: { en: "orders holds some guest orders whose customer_id is NULL. Finance wants every order in the report, with the customer name when there is one. Which query does this?", l2: "orders 里有一些访客订单，它们的 customer_id 为 NULL。财务想要报表里有每一个订单，有客户时带上客户名。哪条查询能做到？" },
       options: [
-        { text: "orders LEFT JOIN customers ON orders.customer_id = customers.id", correct: true, why: "Orders is the left table, so each order survives even when its key is NULL and finds no partner. The name column is NULL for guests." },
-        { text: "customers LEFT JOIN orders ON orders.customer_id = customers.id", correct: false, why: "This protects customers and drops guest orders, since a NULL key matches no customer. It suits a report of all customers." },
-        { text: "customers INNER JOIN orders ON orders.customer_id = customers.id", correct: false, why: "It drops guest orders and also customers with no orders. It is right only for orders that have a known customer." },
-        { text: "orders INNER JOIN customers ON orders.customer_id = customers.id", correct: false, why: "The table order is right, but an inner join drops every guest order. The join type decides survival as well." }
+        { text: { en: "orders LEFT JOIN customers ON orders.customer_id = customers.id", l2: "orders LEFT JOIN customers ON orders.customer_id = customers.id" }, correct: true, why: { en: "Orders is the left table, so each order survives even when its key is NULL and finds no partner. The name column is NULL for guests.", l2: "orders 是左表，所以每个订单都能保留，即使它的键是 NULL、找不到配对。访客订单的客户名列是 NULL。" } },
+        { text: { en: "customers LEFT JOIN orders ON orders.customer_id = customers.id", l2: "customers LEFT JOIN orders ON orders.customer_id = customers.id" }, correct: false, why: { en: "This protects customers and drops guest orders, since a NULL key matches no customer. It suits a report of all customers.", l2: "这保护的是客户，会丢掉访客订单，因为 NULL 键匹配不到任何客户。它适合列出所有客户的报表。" } },
+        { text: { en: "customers INNER JOIN orders ON orders.customer_id = customers.id", l2: "customers INNER JOIN orders ON orders.customer_id = customers.id" }, correct: false, why: { en: "It drops guest orders and also customers with no orders. It is right only for orders that have a known customer.", l2: "它既丢掉访客订单，也丢掉没有订单的客户。只有要看客户已知的订单时，它才对。" } },
+        { text: { en: "orders INNER JOIN customers ON orders.customer_id = customers.id", l2: "orders INNER JOIN customers ON orders.customer_id = customers.id" }, correct: false, why: { en: "The table order is right, but an inner join drops every guest order. The join type decides survival as well.", l2: "表的顺序是对的，但内连接会丢掉每一个访客订单。连接类型同样决定哪些行能留下。" } }
       ]
     },
     {
-      stem: "orders has 6 rows. One is a guest order with a NULL customer_id, the other 5 each match one of the 4 customers. How many rows does customers INNER JOIN orders on the customer id return?",
+      concept: "inner-join",
+      stem: { en: "orders has 6 rows. One is a guest order with a NULL customer_id, the other 5 each match one of the 4 customers. How many rows does customers INNER JOIN orders on the customer id return?", l2: "orders 有 6 行。其中一个是 customer_id 为 NULL 的访客订单，另外 5 个各自匹配 4 个客户中的某一个。按客户 id 做 customers INNER JOIN orders，会返回多少行？" },
       options: [
-        { text: "Five rows, with the guest order absent", correct: true, why: "Each of the five matched orders pairs once with its customer. The guest order's NULL key equals nothing, so it has no partner and is dropped." },
-        { text: "Six rows, with the guest order shown beside NULL customer columns", correct: false, why: "Showing an unmatched order needs an outer join with orders on the left. An inner join never adds unmatched rows." },
-        { text: "Four rows, one per customer", correct: false, why: "A join returns one row per matching pair, not per customer. Customers with several orders show several times." },
-        { text: "Ten rows, every customer paired with every order", correct: false, why: "That would be a join with no condition at all. The ON clause cuts the pairs down to matches." }
+        { text: { en: "Five rows, with the guest order absent", l2: "五行，没有那个访客订单" }, correct: true, why: { en: "Each of the five matched orders pairs once with its customer. The guest order's NULL key equals nothing, so it has no partner and is dropped.", l2: "五个匹配的订单各和它的客户配成一对。访客订单的 NULL 键不等于任何值，没有配对，所以被丢掉。" } },
+        { text: { en: "Six rows, with the guest order shown beside NULL customer columns", l2: "六行，访客订单也在，旁边的客户列为 NULL" }, correct: false, why: { en: "Showing an unmatched order needs an outer join with orders on the left. An inner join never adds unmatched rows.", l2: "要显示没有匹配的订单，需要把 orders 放在左边做外连接。内连接从不补回未匹配的行。" } },
+        { text: { en: "Four rows, one per customer", l2: "四行，每个客户一行" }, correct: false, why: { en: "A join returns one row per matching pair, not per customer. Customers with several orders show several times.", l2: "连接对每个匹配的行对返回一行，而不是每个客户一行。有多个订单的客户会出现多次。" } },
+        { text: { en: "Ten rows, every customer paired with every order", l2: "十行，每个客户和每个订单都配成对" }, correct: false, why: { en: "That would be a join with no condition at all. The ON clause cuts the pairs down to matches.", l2: "那是完全没有条件的连接。ON 子句把这些行对缩减为匹配的那些。" } }
       ]
     },
     {
-      stem: "A query uses customers LEFT JOIN orders ON orders.customer_id = customers.id WHERE orders.status = 'paid'. A teammate wants the cheapest edit that leaves the output exactly the same. Which edit does that?",
+      concept: "on-vs-where",
+      stem: { en: "A query uses customers LEFT JOIN orders ON orders.customer_id = customers.id WHERE orders.status = 'paid'. A teammate wants the cheapest edit that leaves the output exactly the same. Which edit does that?", l2: "一条查询是 customers LEFT JOIN orders ON orders.customer_id = customers.id WHERE orders.status = 'paid'。同事想要一个改动最小、输出完全不变的修改。哪种修改符合？" },
       options: [
-        { text: "Replace LEFT JOIN with INNER JOIN", correct: true, why: "The WHERE already removes every NULL row, so the LEFT JOIN adds rows that are then deleted. The inner join returns the same rows and states the real intent." },
-        { text: "Move the status test into ON and remove the WHERE", correct: false, why: "This changes the output: customers with no paid order now appear with NULL. It is the right move when those customers should stay." },
-        { text: "Swap the two tables in the join", correct: false, why: "Putting orders on the left would protect orders rather than customers. That changes which rows can appear." }
+        { text: { en: "Replace LEFT JOIN with INNER JOIN", l2: "把 LEFT JOIN 换成 INNER JOIN" }, correct: true, why: { en: "The WHERE already removes every NULL row, so the LEFT JOIN adds rows that are then deleted. The inner join returns the same rows and states the real intent.", l2: "WHERE 已经删掉了每一个 NULL 行，LEFT JOIN 补上的行随后又被删掉。内连接返回同样的行，也更清楚地表达了真正的意图。" } },
+        { text: { en: "Move the status test into ON and remove the WHERE", l2: "把 status 测试移进 ON，并去掉 WHERE" }, correct: false, why: { en: "This changes the output: customers with no paid order now appear with NULL. It is the right move when those customers should stay.", l2: "这会改变输出：没有已付款订单的客户现在会带着 NULL 出现。如果这些客户应该保留，这才是对的做法。" } },
+        { text: { en: "Swap the two tables in the join", l2: "把连接里的两张表对调" }, correct: false, why: { en: "Putting orders on the left would protect orders rather than customers. That changes which rows can appear.", l2: "把 orders 放到左边，保护的就是订单而不是客户。这会改变哪些行能出现。" } }
       ]
     }
   ]

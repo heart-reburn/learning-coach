@@ -118,5 +118,37 @@
   {
     "query": "Explain how photosynthesis works",
     "should_trigger": false
+  },
+  {
+    "query": "Turn this textbook into a course I can study from, chapter by chapter",
+    "should_trigger": true
+  },
+  {
+    "query": "List every concept in this book so I know what I have to learn",
+    "should_trigger": true
+  },
+  {
+    "query": "Build me today's review round from what is due",
+    "should_trigger": true
+  },
+  {
+    "query": "Which of my concepts have no question yet?",
+    "should_trigger": true
+  },
+  {
+    "query": "Rename the columns in this spreadsheet",
+    "should_trigger": false
+  },
+  {
+    "query": "List all the files in my Downloads folder",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a React component for a login form",
+    "should_trigger": false
+  },
+  {
+    "query": "Check which tests have no assertions",
+    "should_trigger": false
   }
 ]

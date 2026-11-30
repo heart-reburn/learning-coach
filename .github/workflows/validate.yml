@@ -12,6 +12,11 @@ jobs:
           python-version: "3.12"
       - name: Check frontmatter limits and file links
         run: python3 scripts/validate.py
+      - name: Check the sample assets match the skill assets
+        run: |
+          for f in quiz.js lang.js lesson.css; do
+            diff -q "skills/learning-coach/assets/$f" "docs/sample/assets/$f"
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

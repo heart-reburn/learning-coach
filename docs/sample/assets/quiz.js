@@ -17,14 +17,14 @@
 //     cannot reset a question (edited page content starts fresh); a finished page offers "Start over". Without storage the page still works.
 //   - recall answers stay hidden until the learner has written something
 //   - each scored question needs a sure / guessing mark (and a reason when LESSON.reason is set) before checking
-//   - each question locks once checked; no changing answers after seeing feedback
+//   - each question locks its answer choices and its sure / guessing mark once checked; the reason text and reason self-marks (right / partly right / wrong) remain changeable afterwards
 //   - after checking, each option carries a text marker ("Correct answer. You chose it." / "Correct answer. You did not choose it." / "Wrong answer. You chose it."), not colour alone
-//   - after checking, the learner marks their own reason right / partly right / wrong; the next question stays locked until they do
+//   - after checking, the learner marks their own reason right / partly right / wrong (and can adjust it later); the next question stays locked until they mark it
 //   - multi-select questions give partial credit: the right options found minus wrong ones picked, over the right ones
 (function () {
   const L = window.LESSON;
   const state = { results: {}, credit: {}, sure: {}, recall: {}, reasons: {}, rself: {}, opened: {}, time: {}, partial: {} };
-  const KINDS = ["lesson", "drill"];
+  const KINDS = ["lesson", "drill", "review"];
   const KIND = KINDS.indexOf(L.kind) >= 0 ? L.kind : "lesson";
   const SECS = Number(L.secondsPerQuestion) > 0 ? Math.round(Number(L.secondsPerQuestion)) : 0;
   const GLOSSARY = (Array.isArray(L.glossary) ? L.glossary : []).filter((g) => g && typeof g === "object" && g.term);
@@ -385,6 +385,7 @@
     const confButtons = [[true, "sure"], [false, "guess"]].map(([value, key]) => {
       const b = bi("button", { class: "secondary", type: "button", "aria-pressed": "false" }, ui(key));
       b.onclick = () => {
+        if (locked || (opened && value)) return;
         setSure(value);
         saved.sure[name] = value;
         save();
@@ -414,6 +415,10 @@
         saved.reason[name] = reason.value;
         save();
         ready();
+        if (locked) {
+          state.reasons[name] = reason.value;
+          updateResult();
+        }
       };
     }
     const check = bi("button", { style: "margin-top:.6rem", type: "button", "aria-describedby": name + "-need" }, ui("check"));
@@ -471,7 +476,9 @@
       }
     }
     card.addEventListener("change", (ev) => {
-      if (ev.target && ev.target.type !== "text" && Array.isArray(saved.answers[name])) saved.changes[name] = (saved.changes[name] || 0) + 1;
+      // Counts only unchecking a box or switching a radio, and only before Check; not the reason box, not later edits.
+      const t = ev.target, prev = saved.answers[name];
+      if (!locked && t && Array.isArray(prev) && ((t.type === "checkbox" && !t.checked) || (t.type === "radio" && prev.length > 0))) saved.changes[name] = (saved.changes[name] || 0) + 1;
       saved.answers[name] = rows.filter((r) => r.input.checked).map((r) => r.idx);
       save();
       ready();
@@ -498,13 +505,11 @@
         const on = b.dataset.key === key;
         b.setAttribute("aria-pressed", String(on));
         b.classList.toggle("secondary", !on);
-        b.disabled = !on;
       });
       hint.textContent = "";
     }
     function lock(elapsed) {
-      confButtons.forEach((b) => (b.disabled = true));
-      if (reason) reason.readOnly = true;
+      confButtons.forEach((c) => (c.disabled = true));
       const { right, same, hits, extra } = reveal();
       const need = rows.filter((r) => r.o.correct).length;
       if (tick) { clearInterval(tick); tick = null; }
@@ -610,6 +615,9 @@
       (state.reasons[k] ? ' "' + oneLine(state.reasons[k]) + '"' : "")
     ).join("; ") || "none";
     const partial = fin.filter((k) => state.partial[k] && state.credit[k] > 0).map((k) => k + " " + state.partial[k]);
+    // A review page mixes questions from several pages; each carries the id of its source question.
+    const qs = scored();
+    const ids = fin.filter((k) => qs[parseInt(k.slice(1), 10) - 1] && qs[parseInt(k.slice(1), 10) - 1].id).map((k) => k + " " + qs[parseInt(k.slice(1), 10) - 1].id).join("; ");
     const nChanged = fin.filter((k) => saved.changes[k] > 0).length;
     const over = SECS ? fin.filter((k) => typeof state.time[k] === "number" && state.time[k] > SECS) : [];
     out.textContent =
@@ -625,6 +633,7 @@
       " | recall: " + recall +
       (document.getElementById("redraw") ? " | redraw: " + (saved.redraw.mark || "not marked") : "") +
       " | marks: " + marks +
+      (ids ? " | ids: " + ids : "") +
       (nChanged ? " | answers changed before checking: " + nChanged : "") +
       " | page feedback: " + fbText();
     const again = document.getElementById("startover");

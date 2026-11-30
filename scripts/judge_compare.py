@@ -6,7 +6,7 @@ Opus and Sonnet grade the same replies independently; report agreement.
 
 The coach defaults to Opus at high effort; set COACH_MODEL and COACH_EFFORT to test another.
 """
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,7 +57,7 @@ def grade(run):
         for line in v.splitlines():
             n, _, rest = line.strip("` ").partition(":")
             if n.strip().isdigit():
-                marks[int(n)] = "PASS" in rest.upper()
+                marks[int(n)] = bool(re.match(r"\W*PASS\b", rest.upper()))
         run[name] = [marks.get(i + 1) for i in range(len(run["checklist"]))]
     return run
 

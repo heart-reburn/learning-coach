@@ -4,10 +4,10 @@
 // Flags, for every language on the page: a length pattern across the page (the correct option
 // is the unique longest, or unique shortest, in more than a quarter of the questions, or never
 // either one, so length predicts the answer in some direction; in multi-select questions the
-// correct options count together), a scored count outside 6 to 18, a stem that says how many to pick
+// correct options count together), a scored count outside 6 to 18 (not checked on review pages), a stem that says how many to pick
 // when the page does not show counts (LESSON.showCount), a glossary entry with a missing term or
 // definition, a reason or purpose written into an option ("because",
-// "since", "so that", "to verify", "因为", "以便" and the like; skipped when the stem asks "why"),
+// "since", "so that", "in order to", "to confirm", "to verify", "which fixes", "因为", "所以", "以便", "为了" and the like; skipped when the stem asks "why"),
 // a question with no correct option, a single-choice question (declared with `single: true`,
 // `multiple: false` or `type: "single"`) with more than one, "all/none of the above", a missing "why", a "why" that
 // is not two to four sentences (the form only; references/lessons.md says what a good one contains),
@@ -37,7 +37,7 @@ const langs = typeof (L.questions[0] || {}).stem === "string" ? [null] : ["en", 
 const pick = (t, lang) => (lang ? (t && t[lang]) || "" : t || "");
 const len = (s) => [...s].length;
 const problems = [];
-if (scored.length < 6 || scored.length > 18) problems.push("page has " + scored.length + " scored questions (samples excluded); write 6 to 18, about 10");
+if (L.kind !== "review" && (scored.length < 6 || scored.length > 18)) problems.push("page has " + scored.length + " scored questions (samples excluded); write 6 to 18, about 10");
 if (!Array.isArray(L.glossary) || !L.glossary.length) problems.push("no glossary");
 L.questions.filter((q) => q && q.sample === true && q.at).forEach((q) => { if (!html.includes('id="sample-' + q.at + '"')) problems.push('sample at "' + q.at + '": no matching div id="sample-' + q.at + '"'); });
 if (Array.isArray(L.glossary)) L.glossary.forEach((g, i) => {

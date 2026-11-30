@@ -20,6 +20,17 @@ _n = [0]
 
 
 def render(clusters, edges, aria):
+    if not clusters:
+        raise ValueError("cmap: no clusters given")
+    for cen, czh, rows in clusters:
+        if not rows:
+            raise ValueError(f"cmap: cluster '{cen}' is empty; give it at least one row of nodes")
+        for row in rows:
+            if not 1 <= len(row) <= 3:
+                raise ValueError(f"cmap: cluster '{cen}' has a row of {len(row)} nodes; a row holds 1 to 3 nodes; split it into two rows")
+            for node in row:
+                if len(node) != 3:
+                    raise ValueError(f"cmap: node {node!r} in cluster '{cen}' must be (id, english, second language)")
     _n[0] += 1
     mid = 'ah%d' % _n[0]
     N = {}
@@ -67,6 +78,8 @@ def render(clusters, edges, aria):
                 )
 
     for e in edges:
+        if len(e) < 4 or e[0] not in N or e[1] not in N:
+            raise ValueError(f"cmap: edge {e!r} must be (from_id, to_id, english, second language[, kind]) with ids that exist as nodes")
         a, b, len_, lzh = e[:4]
         kind = e[4] if len(e) > 4 else ""
         dash = " dash" if kind in ("dash", "loop") else ""

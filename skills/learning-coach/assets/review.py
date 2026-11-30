@@ -75,8 +75,13 @@ def concept_state(attempts, registry, gaps, deadline=None):
         for q in c["questions"]:
             qmap[q] = c["slug"]
     st = {}
-    for a in sorted(attempts, key=lambda a: a.get("at", "")):
+    for a in sorted(attempts, key=lambda a: a.get("at") or ""):
         date = (a.get("at") or "")[:10]
+        try:
+            dt.date.fromisoformat(date)
+        except ValueError:
+            print(f"warning: record for page {a.get('page', '?')} has no valid 'at' date; skipped", file=sys.stderr)
+            continue
         by = {}
         for q in a.get("questions", []):
             c = qmap.get(qid(a, q))
@@ -153,14 +158,18 @@ def cmd_queue(a):
 
 
 def cmd_add(a):
-    line = a.line
+    line = re.sub(r'"[^"]*"', "", a.line)  # learner reasons are quoted; they must never change parsing
+    if "(unfinished" in line:
+        sys.exit("the result line is marked unfinished; finish every question on the page, then paste the final line")
     m = re.match(r"\s*(\w+)\s+(\S+)\s*\|", line)
     if not m:
         sys.exit("not a result line")
     kind, page = m.group(1).lower(), m.group(2)
     marks_part = line.split("| marks:", 1)[1].split("| answers changed")[0].split("| page feedback")[0] if "| marks:" in line else ""
     missed = set(re.findall(r"q\d+", (re.search(r"missed: ([^|]*)", line) or [0, ""])[1]))
-    partial = {k: v for k, v in re.findall(r"(q\d+) ([\d.]+|half|partly)", (re.search(r"partial credit: ([^|]*)", line) or [0, ""])[1])}
+    partial = {}
+    for k, hit, need, extra in re.findall(r"(q\d+) (\d+)/(\d+)(?: \+(\d+) wrong)?", (re.search(r"partial credit: ([^|]*)", line) or [0, ""])[1]):
+        partial[k] = max(0.0, (int(hit) - int(extra or 0)) / int(need)) if int(need) else 0.0
     ids = dict(x.split("=") for x in a.ids.split(",")) if a.ids else {}
     if not ids:
         ix = re.search(r"\| ids: ([^|]*)", line)
@@ -171,11 +180,9 @@ def cmd_add(a):
         if not mm:
             continue
         k = mm.group(1)
-        right = k not in missed or (k in partial)
-        credit = 0 if k in missed and k not in partial else 1
-        if k in partial:
-            right, credit = False, 0.5
-        rec = {"q": k, "sure": mm.group(2) == "sure", "reasonMark": mm.group(3), "opened": "(term opened)" in part, "right": right and k not in missed, "credit": credit}
+        right = k not in missed
+        credit = partial.get(k, 0) if k in missed else 1
+        rec = {"q": k, "sure": mm.group(2) == "sure", "reasonMark": mm.group(3), "opened": "(term opened)" in part, "right": right, "credit": round(credit, 3)}
         if k in ids:
             rec["id"] = ids[k]
         qs.append(rec)
@@ -183,9 +190,16 @@ def cmd_add(a):
         sys.exit("no marks found in the result line")
     at = (a.date or dt.date.today().isoformat()) + "T12:00:00.000Z"
     data = read_json(a.results) if os.path.exists(a.results) else []
-    data.append({"page": page, "kind": kind, "at": at, "questions": qs})
+    rec = {"page": page, "kind": kind, "at": at, "questions": qs}
+    # Replace only an identical page id and date; a chat retry uses its own page id (see references/lessons.md).
+    same = [i for i, x in enumerate(data) if x.get("page") == page and (x.get("at") or "")[:10] == at[:10]]
+    if same:
+        data[same[0]] = rec
+        data = [x for i, x in enumerate(data) if i not in same[1:]]
+    else:
+        data.append(rec)
     json.dump(data, open(a.results, "w", encoding="utf8"), indent=1, ensure_ascii=False)
-    print(f"added {page} with {len(qs)} questions to {a.results}")
+    print(f"{'replaced' if same else 'added'} {page} with {len(qs)} questions in {a.results}")
 
 
 def lesson_questions(path):
@@ -215,11 +229,29 @@ def cmd_page(a):
     live.sort(key=lambda r: (0 if r["due"] and r["due"] <= today else 1, int(r["rung"]), -int(r["lapses"]), r["last_date"]))
     attempts = read_json(a.results) if a.results and os.path.exists(a.results) else []
     st = concept_state(attempts, list(reg.values()), DEFAULT_GAPS)
+    # Which registry ids can the pages actually serve? Drop the rest before taking two per concept.
+    want = sorted({q.split(".")[0] for r in live if r["concept"] in reg for q in reg[r["concept"]]["questions"]})
+    pfiles = {p: find_page_file(p, a.pages) for p in want}
+    src = lesson_questions(sorted({f for f in pfiles.values() if f})) if any(pfiles.values()) else {}
+
+    def servable(q):
+        page, _, n = q.partition(".")
+        entry = src.get(pfiles.get(page))
+        L = entry and entry.get("L")
+        if not L or not re.fullmatch(r"q\d+", n):
+            return False
+        return 1 <= int(n[1:]) <= len([x for x in L.get("questions", []) if x.get("sample") is not True])
+
     picks = []
     for r in live:
-        c = reg[r["concept"]]
+        c = reg.get(r["concept"])
+        if c is None:
+            print(f"warning: concept {r['concept']} is in the queue but no longer in the registry; skipped", file=sys.stderr)
+            continue
         s = st.get(c["slug"], {"asked": [], "missed": [], "errors": []})
-        pool = list(c["questions"])
+        pool = [q for q in c["questions"] if servable(q)]
+        if len(pool) < len(c["questions"]):
+            print(f"warning: concept {c['slug']} lists {len(c['questions']) - len(pool)} question id(s) its pages do not have; skipped", file=sys.stderr)
         random.shuffle(pool)
         fresh = [q for q in pool if q not in s["asked"]]
         old = [q for q in pool if q in s["asked"] and q not in s["missed"]]
@@ -231,33 +263,35 @@ def cmd_page(a):
     picks = picks[: a.size]
     if not picks:
         sys.exit("nothing to review: no concept is shaky, ok or due")
-    files = {}
+    files = pfiles
+    questions, gloss, htag, kept = [], {}, "", []
     for slug, q in picks:
-        page = q.split(".")[0]
-        files[page] = find_page_file(page, a.pages)
-    missing = [p for p, f in files.items() if not f]
-    if missing:
-        print("warning: no page file found for " + ", ".join(missing) + "; those questions are skipped (pass the folder with --pages)", file=sys.stderr)
-        picks = [(s, q) for s, q in picks if files[q.split(".")[0]]]
-        if not picks:
-            sys.exit("no question could be loaded")
-    src = lesson_questions(sorted({f for f in files.values() if f}))
-    questions, gloss, htag = [], {}, ""
-    for slug, q in picks:
-        page, n = q.split(".")
-        L = src[files[page]]["L"]
-        htag = htag or src[files[page]]["html"]
-        scored = [x for x in L["questions"] if x.get("sample") is not True]
-        item = dict(scored[int(n[1:]) - 1])
+        page, _, n = q.partition(".")
+        entry = src.get(files[page])
+        L = entry and entry.get("L")
+        if not L:
+            print(f"warning: page {page} could not be read; question {q} skipped", file=sys.stderr)
+            continue
+        scored = [x for x in L.get("questions", []) if x.get("sample") is not True]
+        k = int(n[1:]) if re.fullmatch(r"q\d+", n) else 0
+        if not 1 <= k <= len(scored):
+            print(f"warning: registry lists {q} but page {page} has {len(scored)} scored questions; skipped", file=sys.stderr)
+            continue
+        htag = htag or entry["html"]
+        kept.append((slug, q))
+        item = dict(scored[k - 1])
         item["id"], item["concept"] = q, slug
         item.pop("at", None)
         questions.append(item)
         for g in L.get("glossary", []):
             t = g["term"]["en"] if isinstance(g["term"], dict) else g["term"]
             gloss.setdefault(t, g)
+    picks = kept
+    if not picks:
+        sys.exit("no question could be loaded")
     bil = re.search(r'data-l2="[^"]*"( data-l2-name="[^"]*")?', htag)
     attrs = (" " + bil.group(0)) if bil else ""
-    lang_tag = '<script src="../assets/lang.js"></script>\n' if bil else ""
+    lang_tag = '<script src="../assets/lang.js"></script>\n'  # with no second language the buttons stay hidden
     lesson = {"id": "review-" + today, "kind": "review", "reason": True, "concepts": sorted({s for s, _ in picks}),
               "glossary": list(gloss.values()), "recall": [], "questions": questions}
     page = f"""<!doctype html>

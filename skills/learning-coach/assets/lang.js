@@ -1,37 +1,47 @@
 // Optional second-language switch for lesson and drill pages.
-// Load it only on bilingual pages. Mark the second language on <html>, e.g.
-//   <html lang="en" data-l2="zh" data-l2-name="中文">
+// Mark the second language on <html>: data-l2 is the language code, data-l2-name the name shown on the switch, e.g.
+//   <html lang="en" data-l2="zh" data-l2-name="NAME">
+// With no data-l2 the page is English only: the language switch is not drawn and only the day and night button remains.
+// Labels for a second language live in the LANGS table below; a language missing from it falls back to English labels.
 // Content carries class "en" or "l2"; the switch sets <html data-lang="en|l2|both">.
 // English is the default; the learner's choice is remembered when storage is available.
 (function () {
   const KEY = "learning-coach-lang";
   const root = document.documentElement;
-  const name = root.getAttribute("data-l2-name") || root.getAttribute("data-l2") || "L2";
-  const MODES = [["en", "EN"], ["l2", name], ["both", "EN + " + name]];
+  const code = root.getAttribute("data-l2") || "";
 
-  // Interface labels for quiz.js, per second language. Missing languages fall back to English only.
-  const UI = {
+  // Per second-language labels. Simplified Chinese is the default and comes first; add other languages as further entries.
+  //   name:  switch label, used when the page gives no data-l2-name
+  //   theme: day and night button words, shown before the English word
+  //   ui:    interface labels for quiz.js; a missing key or language falls back to English only
+  const LANGS = {
     zh: {
-      recall: "回忆", question: "第 {n} 题", select: "选 {n} 项。", show: "看答案",
-      got: "对了", partly: "部分对", missed: "没对", check: "检查",
-      correct: "正确。", wrong: "不对。看每个选项的对错理由。", copied: "已复制", selected: "已选中，请复制",
-      startover: "重新开始", sure: "确定", guess: "蒙的", reason: "为什么选这个？检查前写一行，至少 10 个字。",
-      markright: "正确选项，你选了。", markmissed: "正确选项，你漏选了。", markwrong: "错误选项，你选了。",
-      tocheck: "要检查：{list}。", pick1: "选 1 项", pickn: "选 {n} 项",
-      marksure: "标记确定或蒙的", writereason: "写理由（至少 10 个字）",
-      sample: "例题 {n}（不计分）", selectany: "选出所有正确的选项。", showexp: "看解析",
-      partial: "部分正确：{m} 个正确选项你找到了 {k} 个。看每个选项的对错理由。", partialx: "部分正确：{m} 个正确选项你找到了 {k} 个，但多选了 {x} 个错误选项。看每个选项的对错理由。", pickany: "至少选 1 项",
-      reasonask: "你的理由对吗？先看解析，再自己标记。", rsright: "理由对", rspartly: "理由部分对", rswrong: "理由错",
-      markreason: "标记你的理由后，才能做下一题。", locked: "请先完成上面的题。",
-      opened: "你打开了术语定义，这题按蒙的算。", terms: "查看“{term}”的定义", pace: "用时 {t}，目标 {m}",
-      redrawask: "凭记忆重画这张图，然后标记完成情况。", redrawfull: "完整重画", redrawpart: "部分重画", redrawnot: "还不会"
+      name: "\u4e2d\u6587",
+      theme: { light: "\u767d", dark: "\u9ed1" },
+      ui: {
+        recall: "回忆", question: "第 {n} 题", select: "选 {n} 项。", show: "看答案",
+        got: "对了", partly: "部分对", missed: "没对", check: "检查",
+        correct: "正确。", wrong: "不对。看每个选项的对错理由。", copied: "已复制", selected: "已选中，请复制",
+        startover: "重新开始", sure: "确定", guess: "蒙的", reason: "为什么选这个？检查前写一行，至少 10 个字。",
+        markright: "正确选项，你选了。", markmissed: "正确选项，你漏选了。", markwrong: "错误选项，你选了。",
+        tocheck: "要检查：{list}。", pick1: "选 1 项", pickn: "选 {n} 项",
+        marksure: "标记确定或蒙的", writereason: "写理由（至少 10 个字）",
+        sample: "例题 {n}（不计分）", selectany: "选出所有正确的选项。", showexp: "看解析",
+        partial: "部分正确：{m} 个正确选项你找到了 {k} 个。看每个选项的对错理由。", partialx: "部分正确：{m} 个正确选项你找到了 {k} 个，但多选了 {x} 个错误选项。看每个选项的对错理由。", pickany: "至少选 1 项",
+        reasonask: "你的理由对吗？先看解析，再自己标记。", rsright: "理由对", rspartly: "理由部分对", rswrong: "理由错",
+        markreason: "标记你的理由后，才能做下一题。", locked: "请先完成上面的题。",
+        opened: "你打开了术语定义，这题按蒙的算。", terms: "查看“{term}”的定义", pace: "用时 {t}，目标 {m}",
+        redrawask: "凭记忆重画这张图，然后标记完成情况。", redrawfull: "完整重画", redrawpart: "部分重画", redrawnot: "还不会"
+      }
     }
   };
-  window.LESSON_L2_UI = UI[root.getAttribute("data-l2")] || null;
+  const L2 = LANGS[code] || null;
+  const name = root.getAttribute("data-l2-name") || (L2 && L2.name) || code;
+  const MODES = code ? [["en", "EN"], ["l2", name], ["both", "EN + " + name]] : [["en", "EN"]];
+  window.LESSON_L2_UI = L2 ? L2.ui : null;
 
   // Day/night theme: white or black background, remembered; first visit follows the system.
   const TKEY = "learning-coach-theme";
-  const zh = root.getAttribute("data-l2") === "zh";
   const sysDark = () => window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
   let theme = sysDark() ? "dark" : "light";
   try { const s = localStorage.getItem(TKEY); if (s === "light" || s === "dark") theme = s; } catch (e) {}
@@ -40,7 +50,7 @@
     theme = v;
     root.setAttribute("data-theme", v);
     try { localStorage.setItem(TKEY, v); } catch (e) {}
-    document.querySelectorAll(".themebtn").forEach((b) => { b.textContent = v === "dark" ? "\u2600 " + (zh ? "白 / " : "") + "Light" : "\u263E " + (zh ? "黑 / " : "") + "Dark"; });
+    document.querySelectorAll(".themebtn").forEach((b) => { const w = L2 && L2.theme ? L2.theme[v === "dark" ? "light" : "dark"] + " / " : ""; b.textContent = v === "dark" ? "\u2600 " + w + "Light" : "\u263E " + w + "Dark"; });
   }
 
   const valid = (m) => MODES.some((x) => x[0] === m);
@@ -63,7 +73,7 @@
     bar.className = "langbar noprint";
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Language");
-    MODES.forEach(([m, label]) => {
+    if (code) MODES.forEach(([m, label]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.mode = m;

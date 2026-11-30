@@ -11,7 +11,7 @@ Schedule: <sessions per week and usual length>
 Placement: <starting level, date, and "unverified" if you could not check the facts>
 Formal test: <none, or the exam name and date>; item format: <option count, whether items state how many to pick, seconds per item; from the official exam guide, or the learner's answer if none was found>; format source: <URL or learner-reported>
 Source: <the book, course or guide the map follows>
-Lesson pages: <on or off>; languages: <English and Chinese by default, or the learner's choice, or English only if the learner asks>
+Lesson pages: <on or off>; languages: <English plus a second language: Simplified Chinese by default, or the learner's choice, or none for English only>
 Drill step: <single choice, multi-select, short answer, or design case>
 Last lesson: <number>   Last drill: <number>
 Current level: <1-6, name>
@@ -39,7 +39,7 @@ Review queue: `review-queue.csv` beside this file (format below).
 - `results.json`, a list of attempt records, one per page taken: page, kind, at (ISO time), and per question q, sure, reasonMark, right, credit (opened and id when they apply). `assets/review.py add results.json "<result line>"` appends one from a pasted result line, so nothing parses free text by hand.
 The spacing rule lives in `assets/review.py` and `references/placement-and-pacing.md`. After every pasted result: run `add`, then `queue`, then read the file for what is due. The queue is only as fresh as the results pasted back.
 
-One row per session. No row means it didn't happen. Kind is "Study", "Lesson 0001" or "Drill 0003".
+One row per session. No row means it didn't happen. Kind is "Study", "Lesson 0001", "Drill 0003" or "Review 2026-11-30" (a review round).
 
 A page's result line becomes one session row:
 - Kind and number come from the result line; actual is its score (partial credit counts). Pages do not collect predictions: the coach asks for the predicted score in chat before the learner opens the page and records it in Predicted.
