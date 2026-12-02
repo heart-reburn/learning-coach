@@ -9,13 +9,19 @@ Read each unit of the source in full and write one registry entry for every test
 `concept-registry.json`, in the learner's folder (never in a scratchpad; never named `concepts.json`, which is a build output name). Written by hand, one entry per concept:
 
 ```json
-[{ "slug": "u02-check-the-join-keys", "title": "Check the join keys before joining", "unit": "02", "page": "02a", "questions": ["02a.q4"] }]
+[{ "slug": "u02-check-the-join-keys", "title": "Check the join keys before joining", "unit": "02", "page": "02a", "questions": ["02a.q4", "02a.r1"] }]
 ```
 
 - slug: unit key, then a short name in words; never reused.
 - unit: one string form for every entry; digits are padded to two ("07"), so counts per unit do not split.
 - page: the page that teaches it. questions: ids of the scored questions that test it, "<page>.q<number>".
 - Also record the source location (file and section) in a `source` field when the source is long.
+- questions may also hold free-recall ids, "<page>.r<number>": the recall item on that page, which carries the same slug in its `concept` field. Every recall item on a page names its concept; the checker requires it once a registry exists. A recall mark feeds the queue like a question (got it is good, partly and missed are misses; the coach may hold one in the debrief).
+- weight (optional, formal test only): a number; among due concepts the higher weight is reviewed first. Leave it out otherwise.
+
+## Registry by page
+
+When lesson pages are on and the source is long (a course or book that outgrows its first scope map within a couple of lessons), full extraction is not done up front. Each new lesson page appends its concepts to `concept-registry.json` when it is built: one entry per concept the page teaches, with its slug, page, and the question and recall ids on that page. Run `check-lesson.js --registry concept-registry.json` on the page; it fails while any concept tag on the page is missing from the registry. A small subject starts from the scope map's 6 to 10 concepts written as the registry. Full extraction before planning stays a formal-test step.
 
 ## Group, then build
 
@@ -33,11 +39,6 @@ Show the page to the learner and get confirmation before planning. Each course-m
 
 ## Audit and fill
 
-After the pages exist, check coverage in waves. This is optional work for the orchestrating session on the owner's request; the skill itself does not start other agents.
-1. Content audit: check each page against the source, book chapter first, then the reference sheet.
-2. Coverage audit: a cheap model lists, for each unit, the testable ideas with no registry entry (at most 40, ranked), the concepts the lessons do not explain, and the concepts with no scored question. Held-back tests are never opened; the brief names the allowed files and the output must cite only those.
-3. Show the gap list to the owner before filling.
-4. Gap fill: a stronger model re-reads the unit for each gap, writes at most 10 new concepts per unit with new slugs, and adds lessons and questions for them (an added-concepts page only when the unit's pages cannot be rebuilt in time).
-5. Run `check-lesson.js --registry` on every changed page, then `review.py queue`; it lists concepts with no question and answered questions in no concept. Both lists must be empty before handing over.
+An optional coverage audit in waves is described in [examples.md](examples.md). Before handing over, `review.py queue` must list no concept without a question and no answered question outside a concept; run `check-lesson.js --registry` on every changed page.
 
 If extraction finds no units, ask the learner for the source. If an audit returns an idea the source does not contain, drop it.

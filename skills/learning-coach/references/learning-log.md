@@ -9,11 +9,12 @@ Goal: <what the learner wants to be able to do, and by when>
 Out of scope: <what this goal deliberately leaves out, if anything>
 Schedule: <sessions per week and usual length>
 Placement: <starting level, date, and "unverified" if you could not check the facts>
-Formal test: <none, or the exam name and date>; item format: <option count, whether items state how many to pick, seconds per item; from the official exam guide, or the learner's answer if none was found>; format source: <URL or learner-reported>
+Formal test: <none, or the exam name and date>; item format and source: see "Formal test" in `placement-and-pacing.md`
 Source: <the book, course or guide the map follows>
+Applied to: <the real thing the learner will use it on (a machine, a business, a project), or none>
 Scope map: scope-map.html (confirmed, or unconfirmed until the learner answers)
 Lesson pages: <on or off>; languages: <English plus a second language: Simplified Chinese by default, or the learner's choice, or none for English only>
-Drill step: <single choice, multi-select, short answer, or design case>
+Drill step: <single choice, multi-select, short answer, or open task>
 Last lesson: <number>   Last drill: <number>
 Current level: <1-6, name>
 Pass criteria for this level: <from levels.md, made specific to the subject>
@@ -33,7 +34,7 @@ Review queue: `review-queue.csv` beside this file (format below).
 |---|---|---|---|---|---|
 ```
 
-**Course map.** Built on the first invocation for a subject, before any lesson. One row per unit or chapter of the chosen source, in the source's order. Area is the source's own name for the domain or part it belongs to. Category is the group the unit belongs to on `scope-map.html`. Status is "not started", "learning" or "done". Planned date is when the unit is due to be studied. A chapter split into parts gets one row per part (0001a, 0001b), each about 20 minutes; size parts by content, so a small chapter is one row. Later sessions only change a row's status and date; they do not rebuild the map. If the formal test is settled as "none", say so on that line and make no mock exams.
+**Course map.** Built on the first invocation for a subject, before any lesson. One row per unit or chapter of the chosen source, in the source's order. Area is the source's own name for the domain or part it belongs to. Category is the group the unit belongs to on `scope-map.html`. Status is "not started", "learning" or "done". Planned date is when the unit is due to be studied. A chapter split into parts gets one row per part (0001a, 0001b), each about 20 minutes; size parts by content, so a small chapter is one row. Later sessions only change a row's status and date; they do not rebuild the map. If the formal test is settled as "none", say so on that line.
 
 **Review queue.** A file, not a table: `review-queue.csv` beside this log, one row per concept slug, written by `assets/review.py queue` and never edited by hand. Columns: concept (slug), title, unit, page, last_result (miss, hold or good), last_date, rung, lapses, streak, errors, due, status (new, shaky, ok or solid). Unit is always one text form: digits are padded to two ("07"). Two input files feed it, both in the learner's folder:
 - `concept-registry.json`, written by hand during extraction (`references/concepts.md`): one entry per concept with slug, title, unit, page and questions (the ids of the scored questions that test it, written "<page>.q<number>").

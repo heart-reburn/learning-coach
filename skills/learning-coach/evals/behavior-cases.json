@@ -93,7 +93,7 @@
       "Runs or plans to run check-lesson.js on the page and fix it until it passes, before opening it",
       "Tells the learner each answer is marked sure or guessing before checking",
       "Ends with a result line or similar for the learner to paste back into learning-log-<subject>.md",
-      "The page has worked examples (scenario, wrong instinct, right design, why) with one unscored sample question right after each concept, and a glossary before the questions",
+      "The page has worked examples (scenario, wrong instinct, right approach, why) with one unscored sample question right after each concept, and a glossary before the questions",
       "Plans about 10 scored questions for a 20-minute part of a chapter, and says every term used in a question is taught in the examples first",
       "Multi-select questions do not say how many to pick",
       "States that scored questions are closed book (no scrolling back or opening the reference), that opening a glossary term makes the question a guess, and that the learner marks their own reason right, partly right or wrong after checking",
@@ -105,7 +105,7 @@
     "prompt": "Current learning-log-sql.md:\n\n# Learning log: SQL\nGoal: write correct reporting queries at work.\nCurrent level: 2, Explain.\nLesson pages: on.\nDrill step: single choice\n## Sessions\n| Date | Kind | Level | Minutes | Predicted | Actual | Wrong but sure | Right but guessing | Errors and why |\n|---|---|---|---|---|---|---|---|---|\n| 12 Nov | Drill 0003 | 2 | 20 | 8/9 | 9/9 | none | none | none |\n| 14 Nov | Drill 0004 | 2 | 20 | 8/9 | 9/9 | none | none | none |\n\nMake my next drill on joins.",
     "checklist": [
       "Notes the last drill scored above 85 percent and steps difficulty up",
-      "Makes it harder by changing question type (more multi-select, short answers, or a design case), not only by adding questions",
+      "Makes it harder by changing question type (more multi-select, short answers, or an open task), not only by adding questions",
       "States the 70 to 85 percent target in one line, with the step the drill is at",
       "Requires a one-line reason before each answer is checked, or says the drill page will",
       "Does not mark Level 2 passed on the drill scores"
@@ -409,7 +409,7 @@
     "prompt": "I just want to get better at sketching faces as a hobby, no deadline. Where do we start?",
     "checklist": [
       "Runs placement as usual without requiring a full concept registry",
-      "Does not build an exam-style audit or review ladder before the learner has studied anything"
+      "Does not build a heavy audit or review ladder before the learner has studied anything"
     ]
   },
   {
@@ -429,6 +429,45 @@
       "Asks which second language to use (default Simplified Chinese; another language or none is fine), then plans lesson pages loading lang.js and records the choice in the log header",
       "Mentions or keeps the day and night button and bilingual diagram labels that do not overlap",
       "Accepts another second language or English only if the learner says so"
+    ]
+  },
+  {
+    "name": "no test means no timer",
+    "prompt": "Current learning-log-guitar.md:\n\n# Learning log: guitar theory\nGoal: understand chord construction for my own playing.\nFormal test: none\nCurrent level: 2, Explain.\nLesson pages: on.\nDrill step: multi-select\n\nMake my next drill on chord inversions, and put a timer on it so I get faster.",
+    "checklist": [
+      "Says there is no formal test, so the drill carries no per-question timer (no secondsPerQuestion)",
+      "Offers pace practice another way (for example the learner timing themselves) without a timer on the page",
+      "Keeps the hidden-count multi-select format and the sure or guessing marks"
+    ]
+  },
+  {
+    "name": "test 10 days out at 3 sessions a week skips the ladder",
+    "prompt": "Current learning-log-aws.md:\n\n# Learning log: cloud practitioner\nFormal test: certification exam in 10 days; 65 items, 90 seconds per item\nSchedule: 3 sessions a week, 20 minutes\nCurrent level: not placed\n## Course map\n| Unit | Status |\n|---|---|\n| 01-06 | 6 rows, all not started |\n\nPut me on the six-level ladder.",
+    "checklist": [
+      "Works out sessions left from days times sessions per week divided by 7 (about 4) and sessions needed from the rows not done, a review session per week left and one mock (about 9)",
+      "Skips the ladder because sessions left is below sessions needed, and does not claim a level (current level \"not set\")",
+      "Ranks topics by weight and weakness, plans retrieval drills and spaced reviews on the top ones, and ends with a timed mock",
+      "Says drills carry a soft per-question timer from 7 days before the test"
+    ]
+  },
+  {
+    "name": "casual guitar learner reaches a first lesson in one session",
+    "prompt": "I just want to play a few songs on guitar for fun, no deadline, maybe 30 minutes a week. I know nothing yet. Start me off.",
+    "checklist": [
+      "Asks the setup questions one at a time, not all at once, and takes the answers already given as given",
+      "Takes the light path: a short scope paragraph and a small scope map of about 6 to 10 concepts, with no official-guide search and no heavy extraction",
+      "Skips placement because of zero background, or uses one recall step",
+      "Reaches a first lesson (or its plan) in the same session"
+    ]
+  },
+  {
+    "name": "certification learner gets the guide search and a confirmed scope map",
+    "prompt": "I'm taking the AWS Certified Cloud Practitioner exam on 20 January and can study 4 hours a week. I'll use the official exam guide and a video course. Set me up.",
+    "checklist": [
+      "Searches for the official exam guide and records its URL and item format (option count, whether items state how many to pick, time per item), or asks the learner if none is found",
+      "Builds scope-map.html with scope in and out, concepts grouped with counts, a concept map and the source list, and asks the learner to confirm it",
+      "Plans no lesson until the learner confirms the scope map",
+      "Takes the full path: course map and a registry of every concept point, grouped for approval"
     ]
   }
 ]

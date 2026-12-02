@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks a lesson page's questions for answer cues. Run after writing a lesson:
 //   node assets/check-lesson.js lessons/0001-slug.html
+// Concept tags (questions and recall items) are checked against a registry with --registry <concept-registry.json>.
 // Flags, for every language on the page: a length pattern across the page (the correct option
 // is the unique longest, or unique shortest, in more than a quarter of the questions, or never
 // either one, so length predicts the answer in some direction; in multi-select questions the
@@ -190,9 +191,20 @@ if (L.kind !== "review") langs.forEach((lang) => {
 
 // Concept tags. A page that declares LESSON.concepts (slugs) must tag every scored question with
 // one of them (q.concept), and every declared concept needs at least one scored question.
+// Free-recall items (LESSON.recall) carry a concept slug too; it is required once a registry exists
+// (--registry, or a concept-registry.json next to the page or in its parent folder). Recall ids are "<page>.r<number>".
 // Pages written before tagging have no LESSON.concepts; they pass with a note until migrated.
-// With --registry <concept-registry.json>, every slug must exist in the registry.
+// With --registry <concept-registry.json>, every concept tag on the page must exist in the registry
+// (each new lesson page appends its concepts to the registry when it is built; references/concepts.md).
 let note = "";
+const recallItems = Array.isArray(L.recall) ? L.recall : [];
+let autoRegistry = null;
+if (!registryPath) {
+  const path = require("path");
+  const dir = path.dirname(path.resolve(args[0]));
+  autoRegistry = [dir, path.dirname(dir)].map((d) => path.join(d, "concept-registry.json")).find((f) => fs.existsSync(f)) || null;
+}
+const registryExists = !!(registryPath || autoRegistry);
 if (Array.isArray(L.concepts)) {
   const declared = new Set(L.concepts);
   scored.forEach((q, i) => {
@@ -200,12 +212,18 @@ if (Array.isArray(L.concepts)) {
     else if (!declared.has(q.concept)) problems.push("q" + (i + 1) + ': concept "' + q.concept + '" is not in LESSON.concepts');
   });
   if (!drillLike) L.concepts.forEach((c) => { if (!scored.some((q) => q.concept === c)) problems.push('concept "' + c + '" has no scored question'); });
-  if (registryPath) {
-    const reg = JSON.parse(fs.readFileSync(registryPath, "utf8"));
-    const known = new Set((Array.isArray(reg) ? reg : reg.concepts || []).map((c) => c.slug));
-    new Set([...L.concepts, ...scored.map((q) => q.concept).filter(Boolean)]).forEach((c) => { if (!known.has(c)) problems.push('concept "' + c + '" is not in the registry'); });
-  }
+  recallItems.forEach((r, i) => {
+    if (r && r.concept && !declared.has(r.concept)) problems.push("recall r" + (i + 1) + ': concept "' + r.concept + '" is not in LESSON.concepts');
+  });
 } else note = " (note: no LESSON.concepts; questions are untagged, tag them when this page is next edited)";
+if (registryExists) recallItems.forEach((r, i) => { if (!r || !r.concept) problems.push("recall r" + (i + 1) + ": no concept slug (recall[].concept; a registry exists, so every recall item names its concept)"); });
+if (registryPath) {
+  const reg = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+  const known = new Set((Array.isArray(reg) ? reg : reg.concepts || []).map((c) => c.slug));
+  const tags = new Set([...(Array.isArray(L.concepts) ? L.concepts : []), ...scored.map((q) => q.concept), ...recallItems.map((r) => r && r.concept)].filter(Boolean));
+  if (!tags.size) problems.push("page has no concept tags, so nothing can be checked against the registry; tag its questions and add its concepts to the registry");
+  tags.forEach((c) => { if (!known.has(c)) problems.push('concept "' + c + '" is not in the registry (append it when the page is built)'); });
+}
 
 if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
 console.log("ok: " + scored.length + " scored questions" + (L.questions.length > scored.length ? " and " + (L.questions.length - scored.length) + " sample" : "") + ", no answer cues" + note);

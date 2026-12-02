@@ -51,7 +51,7 @@ Two separate rules. Keep them separate.
 - 70 to 85 percent: stay.
 - Below 70 percent: step down. Below 60 percent, reteach before the next page.
 
-Timer is separate from difficulty: from 7 days before a formal test, every drill sets `secondsPerQuestion` to the exam's time per item, whatever the score.
+Timer is separate from difficulty and applies only with a formal test ("Formal test" in `placement-and-pacing.md`).
 
 The steps are listed in `lessons.md`. Practice scores never pass or drop a level.
 

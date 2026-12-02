@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Fixture tests for review.py (recall marks, overrides, backlog) and check-lesson.js (registry by page).
+
+Run: python3 -I scripts/test_review.py
+"""
+import csv, datetime as dt, json, re, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent.parent / "skills" / "learning-coach" / "assets"
+REVIEW, CHECK = ASSETS / "review.py", ASSETS / "check-lesson.js"
+TODAY = "2026-12-01"
+
+
+def run(*cmd, ok=True):
+    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if ok and p.returncode != 0:
+        raise AssertionError(f"{cmd} failed:\n{p.stdout}\n{p.stderr}")
+    return p
+
+
+def review(*args, ok=True):
+    return run(sys.executable, "-I", REVIEW, *args, ok=ok)
+
+
+def jread(path):
+    with open(path, encoding="utf8") as f:
+        return json.load(f)
+
+
+def day(n):
+    return (dt.date.fromisoformat(TODAY) + dt.timedelta(days=n)).isoformat()
+
+
+def question(stem, concept):
+    why = "This is the reason the option holds. It follows from the idea taught."
+    return {"stem": stem, "concept": concept, "options": [
+        {"text": "First option", "correct": True, "why": why},
+        {"text": "Second option", "correct": False, "why": why},
+        {"text": "Third option", "correct": False, "why": why}]}
+
+
+def write_page(folder, page, concept, nq=2, nr=0, tag_recall=True):
+    folder.mkdir(parents=True, exist_ok=True)
+    lesson = {"id": page, "kind": "review", "reason": True, "concepts": [concept],
+              "glossary": [{"term": "term", "def": "A short definition."}],
+              "recall": [{"prompt": f"Recall {page} r{i + 1}", "answer": "The model answer.", **({"concept": concept} if tag_recall else {})} for i in range(nr)],
+              "questions": [question(f"Question {page} q{i + 1}", concept) for i in range(nq)]}
+    (folder / f"{page}.html").write_text(
+        f'<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"></head>\n<body>\n<script>\nwindow.LESSON = {json.dumps(lesson)};\n</script>\n</body>\n</html>\n', encoding="utf8")
+
+
+def result_line(page, recall_marks, ids, kind="Lesson"):
+    marks = ", ".join(f"{k} {v}" for k, v in recall_marks.items())
+    rid = "; ".join(f"{k} {v}" for k, v in ids.items())
+    ans = "; ".join(f'{k} "answer from memory for {k}"' for k in recall_marks)
+    return (f"{kind} {page} | score 0/0 | missed: none | sure and right: 0/0 | right but guessing: none | wrong but sure: none"
+            f" | right answer, reason not right: none | recall: {marks} | recall ids: {rid} | recall answers: {ans}"
+            " | marks: none | page feedback: none")
+
+
+def built_lesson(path):
+    html = Path(path).read_text(encoding="utf8")
+    return json.loads(re.search(r"window\.LESSON = (\{.*?\});\n</script>", html, re.S).group(1))
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        self._t = tempfile.TemporaryDirectory()
+        self.d = Path(self._t.name)
+        self.results = self.d / "results.json"
+        self.registry = self.d / "concept-registry.json"
+
+    def tearDown(self):
+        self._t.cleanup()
+
+    def reg(self, entries):
+        self.registry.write_text(json.dumps(entries), encoding="utf8")
+
+    def add(self, line, date, *extra):
+        review("add", self.results, line, "--date", date, *extra)
+
+    def queue(self, today=TODAY, *extra):
+        p = review("queue", "--registry", self.registry, "--results", self.results, "--out", self.d / "q.csv", "--today", today, *extra)
+        with open(self.d / "q.csv", encoding="utf8") as f:
+            return list(csv.DictReader(f)), p.stdout
+
+
+class RecallMarks(Folder):
+    def setUp(self):
+        super().setUp()
+        self.reg([{"slug": "c1", "title": "C1", "unit": "01", "page": "p1", "questions": ["p1.q1", "p1.r1"]}])
+        self.line = lambda mark: result_line("p1", {"r1": mark}, {"r1": "p1.r1"})
+
+    def rung(self, today):
+        row = self.queue(today)[0][0]
+        return int(row["rung"]), int(row["lapses"])
+
+    def test_got_it_climbs_a_rung(self):
+        self.add(self.line("got it"), day(-10))
+        self.assertEqual(self.rung(TODAY), (1, 0))
+        rec = jread(self.results)[0]["questions"][0]
+        self.assertEqual((rec["q"], rec["recall"], rec["mark"], rec["id"]), ("r1", True, "got it", "p1.r1"))
+        self.assertTrue(rec["answer"].startswith("answer from memory"))
+
+    def test_partly_resets_with_half_credit(self):
+        self.add(self.line("got it"), day(-20))
+        self.add(self.line("got it"), day(-15))
+        self.assertEqual(self.rung(TODAY)[0], 2)
+        self.add(self.line("partly"), day(-5))
+        self.assertEqual(self.rung(TODAY), (0, 1))
+        self.assertEqual(jread(self.results)[-1]["questions"][0]["credit"], 0.5)
+
+    def test_missed_resets(self):
+        self.add(self.line("got it"), day(-10))
+        self.add(self.line("missed"), day(-5))
+        self.assertEqual(self.rung(TODAY), (0, 1))
+
+    def test_override_holds(self):
+        self.add(self.line("got it"), day(-10))
+        self.add(self.line("got it"), day(-5), "--override", "r1=hold")
+        self.assertEqual(self.rung(TODAY), (1, 0))
+        self.assertEqual(jread(self.results)[-1]["questions"][0]["override"], "hold")
+
+    def test_without_override_the_same_mark_climbs(self):
+        self.add(self.line("got it"), day(-10))
+        self.add(self.line("got it"), day(-5))
+        self.assertEqual(self.rung(TODAY)[0], 2)
+
+    def test_old_result_line_still_works(self):
+        old = ("Lesson p1 | score 1/1 | missed: none | sure and right: 1/1 (100%) | right but guessing: none | wrong but sure: none"
+               " | right answer, reason not right: none | recall: r1 got it | marks: q1 sure, reason right \"because it holds\" | page feedback: none")
+        self.add(old, day(-10), "--ids", "q1=p1.q1")
+        qs = jread(self.results)[0]["questions"]
+        self.assertEqual([q["q"] for q in qs], ["q1"])
+        self.assertEqual(self.rung(TODAY)[0], 1)
+
+    def test_lateness_never_moves_the_rung(self):
+        self.add(self.line("got it"), day(-60))
+        self.add(self.line("got it"), day(-30))  # 25 days after the review was due
+        self.assertEqual(self.rung(TODAY)[0], 2)
+
+
+class BuiltPage(Folder):
+    def setUp(self):
+        super().setUp()
+        write_page(self.d / "lessons", "p1", "c1", nq=2, nr=1)
+        self.reg([{"slug": "c1", "title": "C1", "unit": "01", "page": "p1", "questions": ["p1.q1", "p1.q2", "p1.r1"]}])
+        miss = {"page": "p1", "kind": "lesson", "at": day(-3) + "T12:00:00.000Z",
+                "questions": [{"q": "q1", "sure": True, "reasonMark": "right", "right": False, "credit": 0, "id": "p1.q1"}]}
+        self.results.write_text(json.dumps([miss]))
+
+    def build(self, *extra, ok=True):
+        self.queue()
+        return review("page", "--queue", self.d / "q.csv", "--registry", self.registry, "--results", self.results,
+                      "--pages", self.d / "lessons", "--out", self.d / "drills" / "r.html", "--today", TODAY, *extra, ok=ok)
+
+    def test_recall_list_is_filled(self):
+        self.build()
+        L = built_lesson(self.d / "drills" / "r.html")
+        self.assertEqual(len(L["recall"]), 1)
+        self.assertEqual((L["recall"][0]["id"], L["recall"][0]["concept"]), ("p1.r1", "c1"))
+        self.assertEqual(len(L["questions"]), 2)
+
+    def test_built_page_passes_the_checker(self):
+        self.build()
+        p = run("node", CHECK, self.d / "drills" / "r.html", "--registry", self.registry, ok=False)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_random_mode_unchanged(self):
+        review("page", "--random", "--registry", self.registry, "--results", self.results, "--pages", self.d / "lessons",
+               "--out", self.d / "drills" / "m.html", "--today", TODAY)
+        L = built_lesson(self.d / "drills" / "m.html")
+        self.assertEqual(L["recall"], [])
+        self.assertEqual(len(L["questions"]), 2)
+
+    def test_two_rounds_a_day(self):
+        rounds = [{"page": f"review-{i}", "kind": "review", "at": TODAY + "T09:00:00.000Z",
+                   "questions": [{"q": "q1", "sure": True, "reasonMark": "right", "right": False, "credit": 0, "id": "p1.q1"}]} for i in (1, 2)]
+        self.results.write_text(json.dumps(rounds))
+        p = self.build(ok=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("already recorded", p.stderr)
+
+
+class Backlog(Folder):
+    def seed(self, rungs):
+        """One concept per entry in rungs (1 or 2), all due 20 days before TODAY. Two questions each."""
+        reg, results = [], []
+        for n, rung in enumerate(rungs):
+            slug, page = f"c{n:02d}", f"p{n:02d}"
+            write_page(self.d / "lessons", page, slug, nq=2)
+            reg.append({"slug": slug, "title": slug, "unit": "01", "page": page, "questions": [f"{page}.q1", f"{page}.q2"]})
+            dates = [day(-23)] if rung == 1 else [day(-35), day(-27)]  # rung 1: due +3; rung 2: second good lands on rung 2, due +7
+            for dd in dates:
+                results.append({"page": f"a-{slug}", "kind": "lesson", "at": dd + "T12:00:00.000Z", "questions": [
+                    {"q": f"q{i}", "sure": True, "reasonMark": "right", "right": True, "credit": 1, "id": f"{page}.q{i}"} for i in (1, 2)]})
+        self.reg(reg)
+        self.results.write_text(json.dumps(results))
+
+    def build(self, *extra):
+        review("page", "--queue", self.d / "q.csv", "--registry", self.registry, "--results", self.results,
+               "--pages", self.d / "lessons", "--out", self.d / "r.html", "--today", TODAY, *extra)
+        return built_lesson(self.d / "r.html")
+
+    def test_thirty_overdue_concepts_order_cap_and_message(self):
+        self.seed([2] * 15 + [1] * 15)  # fifteen at rung 2, fifteen at rung 1 (listed second, must come first)
+        rows, out = self.queue()
+        self.assertEqual(sum(1 for r in rows if r["due"] <= TODAY), 30)
+        # rung 1: 15 concepts x 2 questions; rung 2: 15 x 1 question (backlog) = 45 questions = 4 rounds of 12
+        self.assertIn("backlog: 30 due, about 4 rounds", out)
+        L = self.build()
+        self.assertEqual(len(L["questions"]), 12)
+        first = {q["concept"] for q in L["questions"]}
+        self.assertEqual(len(first), 6)
+        self.assertTrue(all(int(c[1:]) >= 15 for c in first), first)  # all from the rung 1 group, worst first
+
+    def test_rung_two_gets_one_question_in_backlog(self):
+        self.seed([2] * 30)
+        self.queue()
+        L = self.build()
+        self.assertEqual(len(L["questions"]), 12)
+        self.assertEqual(len({q["concept"] for q in L["questions"]}), 12)
+        L = self.build("--no-backlog")
+        self.assertEqual(len({q["concept"] for q in L["questions"]}), 6)
+
+    def test_small_queue_is_not_a_backlog(self):
+        self.seed([2] * 5)
+        rows, out = self.queue()
+        self.assertIn("backlog: 5 due, about 1 rounds", out)
+        self.queue()
+        L = self.build()
+        self.assertEqual(len(L["questions"]), 10)  # two per concept: the backlog rule is off
+
+    def test_weight_goes_first(self):
+        self.seed([1] * 10)
+        reg = jread(self.registry)
+        reg[9]["weight"] = 5
+        self.reg(reg)
+        self.queue()
+        L = self.build()
+        self.assertEqual(L["questions"][0]["concept"], "c09")
+
+    def test_overdue_share_orders_within_rung(self):
+        self.seed([1] * 2)
+        res = jread(self.results)
+        res[1]["at"] = day(-40) + "T12:00:00.000Z"  # c01 is far later than c00
+        self.results.write_text(json.dumps(res))
+        self.queue()
+        L = self.build()
+        self.assertEqual(L["questions"][0]["concept"], "c01")
+
+
+class RegistryByPage(Folder):
+    def check(self, page, *extra):
+        return run("node", CHECK, page, *extra, ok=False)
+
+    def test_unregistered_concept_fails(self):
+        write_page(self.d / "lessons", "p1", "c-new", nq=2)
+        self.reg([{"slug": "c-old", "title": "Old", "unit": "01", "page": "p0", "questions": ["p0.q1"]}])
+        p = self.check(self.d / "lessons" / "p1.html", "--registry", self.registry)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn('concept "c-new" is not in the registry', p.stdout)
+
+    def test_registered_concept_passes(self):
+        write_page(self.d / "lessons", "p1", "c-new", nq=2, nr=1)
+        self.reg([{"slug": "c-new", "title": "New", "unit": "01", "page": "p1", "questions": ["p1.q1", "p1.r1"]}])
+        p = self.check(self.d / "lessons" / "p1.html", "--registry", self.registry)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_unregistered_recall_concept_fails(self):
+        write_page(self.d / "lessons", "p1", "c-new", nq=2, nr=1)
+        self.reg([{"slug": "c-other", "title": "Other", "unit": "01", "page": "p0", "questions": []}])
+        p = self.check(self.d / "lessons" / "p1.html", "--registry", self.registry)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("c-new", p.stdout)
+
+    def test_recall_without_concept_fails_once_a_registry_exists(self):
+        write_page(self.d / "lessons", "p1", "c1", nq=2, nr=1, tag_recall=False)
+        self.reg([{"slug": "c1", "title": "C1", "unit": "01", "page": "p1", "questions": ["p1.q1"]}])
+        for extra in (["--registry", self.registry], []):  # explicit flag, or a registry found next to the page's folder
+            p = self.check(self.d / "lessons" / "p1.html", *extra)
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn("recall r1: no concept slug", p.stdout)
+
+    def test_recall_without_concept_passes_with_no_registry(self):
+        write_page(self.d / "lessons", "p1", "c1", nq=2, nr=1, tag_recall=False)
+        p = self.check(self.d / "lessons" / "p1.html")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
