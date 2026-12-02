@@ -21,6 +21,16 @@ Read each unit of the source in full and write one registry entry for every test
 
 Group the concepts into categories (the test's own areas if it has them, else the units' themes), show the counts per group, and wait for approval. Then plan lessons per concept (`references/lessons.md`, "Page kinds"): size parts by the time budget, about two minutes per concept plus the questions for a 20-minute session. Every concept gets at least one scored question, tagged with its slug.
 
+## Scope and concept map page
+
+Built in step 0, before the course map, registry or any lesson. File: `scope-map.html` in the learner's folder, made from `assets/reference-template.html`, with the concept-map SVG drawn by `assets/cmap.py`. It must pass `assets/check-lesson.js`. Contents:
+- Scope in and out: what the course covers and what it deliberately leaves out, derived from the stated goal, deadline and source.
+- Key concepts grouped into categories, with the count per category. For a formal test, use the test's own areas; otherwise the source's themes.
+- A concept map showing how the categories and key concepts depend on each other and the order to learn them.
+- The source list: each source named, with its URL when there is one. With no test and no named source, name the one or two authoritative sources used for the foundation research; if the subject could not be verified, say "unverified" on the page.
+- A casual subject with no test or deadline gets a small version: about 6 to 10 concepts, one short scope paragraph.
+Show the page to the learner and get confirmation before planning. Each course-map row then names its category, and every lesson page header links back to `scope-map.html`.
+
 ## Audit and fill
 
 After the pages exist, check coverage in waves. This is optional work for the orchestrating session on the owner's request; the skill itself does not start other agents.
