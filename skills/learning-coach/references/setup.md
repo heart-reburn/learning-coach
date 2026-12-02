@@ -6,7 +6,7 @@ Runs on the first session for a subject, before any lesson. Ask the five questio
 2. **Source.** Which book, course or guide will you study from, or none?
 3. **Time.** What is the deadline, and how much time a week?
 4. **Application.** Will you apply it to something real (a machine, a business, a project)? Record the answer as "Applied to" in the log header, and aim practice tasks at it.
-5. **Page language.** Which second language for the lesson pages? Simplified Chinese is the default; another language, or none (English only), is fine. Record it in the header's "languages" field.
+5. **Page language.** Which second language for the lesson pages? Simplified Chinese is the default and applies whenever the learner does not choose; another language, or none (English only), only when the learner asks for it. Record it in the header's "languages" field.
 
 ## Pick the path
 
