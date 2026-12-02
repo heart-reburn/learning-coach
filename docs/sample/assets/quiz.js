@@ -2,6 +2,7 @@
 // A lesson defines window.LESSON = { id, kind, recall: [...], questions: [...], reason, glossary, showCount, secondsPerQuestion } before loading this file.
 // kind: "lesson" (default) or "drill"; it names the page in the result line.
 // reason: a one-line reason (at least 10 characters, counted as code points) is required on every scored question before it can be checked. On by default; only `reason: false` turns it off.
+// recall: [{ prompt, answer, concept, id? }]. concept is a registry slug; the result line adds "recall ids" (r1 <page>.r1) for marked items and "recall answers" (the first 120 characters of each marked answer). A review page's recall items carry id, the source "<page>.r<n>".
 // glossary: [{ term, def }] shown in #glossary before the quiz; the terms are links inside question text. Opening one before checking forces the "guessing" mark.
 // showCount: true shows "Select N." on multi-select questions (mock exams that state the count). Default: the count is hidden and each option is scored on its own.
 // secondsPerQuestion: a number turns on a soft timer per scored question (it never stops the learner); the time goes in the result line.
@@ -562,6 +563,9 @@
     return s.length > 500 ? s.slice(0, 497) + "..." : s;
   }
 
+  // The first 120 characters (code points) of a free-recall answer, for the result line.
+  const snippet = (t) => [...oneLine(t)].slice(0, 120).join("");
+
   const scored = () => (L.questions || []).filter((q) => !(q && q.sample === true));
 
   const FB = [
@@ -614,6 +618,10 @@
       (typeof state.time[k] === "number" ? ", " + state.time[k] + "s" : "") +
       (state.reasons[k] ? ' "' + oneLine(state.reasons[k]) + '"' : "")
     ).join("; ") || "none";
+    // Recall marked by the learner: ids for items with a concept, and the start of each answer so the coach can check a generous self-mark.
+    const rmarked = byNumber(state.recall);
+    const rids = rmarked.map((k) => { const r = (L.recall || [])[parseInt(k.slice(1), 10) - 1] || {}; const id = r.id || (r.concept ? L.id + "." + k : ""); return id ? k + " " + id : ""; }).filter(Boolean).join("; ");
+    const rtext = rmarked.map((k) => k + ' "' + snippet((saved.recall[k] || {}).text) + '"').join("; ");
     const partial = fin.filter((k) => state.partial[k] && state.credit[k] > 0).map((k) => k + " " + state.partial[k]);
     // A review page mixes questions from several pages; each carries the id of its source question.
     const qs = scored();
@@ -631,6 +639,8 @@
       " | right answer, reason not right: " + list((k) => state.results[k] && state.sure[k] && state.rself[k] !== "right") +
       (SECS ? " | timed " + SECS + "s per question, over: " + (over.join(", ") || "none") : "") +
       " | recall: " + recall +
+      (rids ? " | recall ids: " + rids : "") +
+      (rtext ? " | recall answers: " + rtext : "") +
       (document.getElementById("redraw") ? " | redraw: " + (saved.redraw.mark || "not marked") : "") +
       " | marks: " + marks +
       (ids ? " | ids: " + ids : "") +
