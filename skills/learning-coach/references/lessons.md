@@ -45,7 +45,7 @@ Maps nest: each part opens with its own map; the last part of a chapter ends wit
 
 ## Pictures and time
 
-- **No captions in SVGs.** An SVG holds labels only: each label short, two lines at most, text no smaller than 11px. Any explanation goes in the concept text. On a bilingual page the stylesheet moves every `text.en` up and every `text.l2` down, so a caption beside or under a node lands on top of it.
+- **No captions in SVGs.** An SVG holds labels only: each label short, two lines at most, text 11px or larger as written; `lang.js` may shrink a label down to 8px to fit its node, and cluster tags and arrow labels are 10px. Any explanation goes in the concept text. On a bilingual page the stylesheet moves every `text.en` up and every `text.l2` down, so a caption beside or under a node lands on top of it.
 - **Sequences read in order.** An SVG that shows steps has arrows between the nodes and reads top to bottom or left to right; nodes without a visible relation do not go in one picture.
 - **One entry per term.** The glossary lists each term once; a generator must never append a term already present.
 - **Accessible names.** Every SVG has `role="img"`, an `aria-label` that says what it shows, and a `<title>` with the same words.

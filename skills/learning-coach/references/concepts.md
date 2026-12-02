@@ -9,7 +9,7 @@ Read each unit of the source in full and write one registry entry for every test
 `concept-registry.json`, in the learner's folder (never in a scratchpad; never named `concepts.json`, which is a build output name). Written by hand, one entry per concept:
 
 ```json
-[{ "slug": "u02-ask-for-real-cases", "title": "Ask for real cases, not opinions", "unit": "02", "page": "02a", "questions": ["02a.q4"] }]
+[{ "slug": "u02-check-the-join-keys", "title": "Check the join keys before joining", "unit": "02", "page": "02a", "questions": ["02a.q4"] }]
 ```
 
 - slug: unit key, then a short name in words; never reused.
