@@ -469,5 +469,28 @@
       "Plans no lesson until the learner confirms the scope map",
       "Takes the full path: course map and a registry of every concept point, grouped for approval"
     ]
+  },
+  {
+    "name": "macOS hardening chapter becomes tasks and an ordered procedure, not recall cards",
+    "prompt": "I'm working through a book chapter on hardening a Mac. It has numbered configuration steps (turn on the disk encryption, set the firewall to block incoming connections, turn off remote login), a table of support phone numbers and web addresses, and a section on which steps matter for different threats. I want to actually end up with a configured machine. Plan the study.",
+    "checklist": [
+      "Treats success as a configured machine, not recalled facts: builds a practice task page whose steps are plain actions and whose checks say how to confirm each setting took, such as the value shown in the settings screen",
+      "Explains the task verdict: all checks met with the source closed is good, met with the source open is hold, any check not met is a miss, and the learner marks whether the source was open",
+      "Uses an order-the-steps question for any procedure with a fixed sequence, with step text that has no numbers, first or then, and no reasons",
+      "Marks the phone numbers and web addresses as look-up data (lookup true in the registry) that is never queued or quizzed, and puts them on a reference sheet instead",
+      "Turns the which-steps-fit-which-threat section into scenario questions or a task on the learner's own situation, not a memorize list",
+      "Does not ask the learner to paste or state the real state of their own settings into the notes"
+    ]
+  },
+  {
+    "name": "business course is applied to the learner's own case, with a task and a verdict",
+    "prompt": "I'm 20 lessons into a business course with no exam. The goal is to use it in my own small business. Lesson 7 is about pricing: pick a price from the customer's value, not your costs. I understand it, but I never apply any of it. How should the next session go?",
+    "checklist": [
+      "Does not add more recall or quizzes on the pricing idea as the main move; the goal is application on the learner's own case",
+      "Sets one practice task on the learner's own case with plain steps (for example list the learner's offers, write the value to the customer, set a price from it) and checks that say how to confirm it was done, such as a written price with its value reason",
+      "Says how the verdict works: checks met with the source closed is good, with the lesson open is hold, not met is a miss, and the result line is recorded as a task for the pricing concept",
+      "Asks the learner for their own case in the learner's words rather than inventing figures, and keeps the case details out of reference notes",
+      "Plans a later review of the pricing concept that the task result feeds, and does not mark the lesson passed on the learner's say-so"
+    ]
   }
 ]

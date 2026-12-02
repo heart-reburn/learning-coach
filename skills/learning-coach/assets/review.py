@@ -5,9 +5,12 @@ Inputs
   concept-registry.json  hand-written list: [{slug, title, unit, page, questions: ["02a.q2", "02a.r1", ...], weight?}]
                          (or {"concepts": [...]}). A question id is "<page>.q<number>", a free-recall id "<page>.r<number>".
                          weight (optional, formal-test branch): higher weight is reviewed first among due concepts.
+                         lookup: true (optional): the concept is look-up data (phone numbers, URLs); it is never queued or put on a review page.
+                         A practice task is the question id "<page>.t1"; it counts toward the concept's verdict but is never put on a review page.
   results.json           attempt records, one per page taken:
                          [{page, kind, at, questions: [{q, sure, reasonMark, right, credit, opened?, id?}]}]
                          A review page's questions carry id (the source question) so they map to a concept.
+                         A task record is {q: "t1", task: true, verdict: "good"|"hold"|"miss"} (page kind "task").
                          A free-recall mark is a record {q: "r1", recall: true, mark: "got it"|"partly"|"missed", answer?, override?}.
 
 Commands
@@ -28,6 +31,7 @@ The spacing rule (one place, used by queue and page)
     miss  any question wrong (or partial credit): rung 0, lapses + 1, streak 0
     hold  all right but one was guessing, had a wrong reason mark, or opened a term: rung unchanged, streak 0
     good  all right, sure, reason right: rung + 1, streak + 1
+  A task is one verdict from its result line: all checks met with the source closed = good, with it open = hold, not met = miss.
   A recall mark is one verdict: got it = good; partly = miss (credit 0.5); missed = miss. An override replaces the verdict.
   Lateness never changes a rung; only the verdict of the late review does. Next review = last date + gaps[rung] days, never later than the deadline. A rung past the last gap is solid
   (no review due). Status: new (never asked), solid, shaky (last verdict miss, or rung below 2), ok.
@@ -56,6 +60,8 @@ def load_registry(path):
     reg = d["concepts"] if isinstance(d, dict) else d
     out = []
     for c in reg:
+        if c.get("lookup") is True:
+            continue  # look-up data is never queued, reviewed or paged
         out.append({"slug": c["slug"], "title": c.get("title", c["slug"]), "unit": unit_key(c.get("unit", "")),
                     "page": c.get("page", ""), "questions": list(c.get("questions", [])), "weight": float(c.get("weight") or 0)})
     return out
@@ -65,9 +71,20 @@ def is_recall_id(q):
     return bool(re.fullmatch(r".+\.r\d+", q))
 
 
+def is_task_id(q):
+    return bool(re.fullmatch(r".+\.t\d+", q))
+
+
+def quiz_ids(c):
+    """Registry ids a review page can serve: scored questions only (not recall items or practice tasks)."""
+    return [q for q in c["questions"] if not is_recall_id(q) and not is_task_id(q)]
+
+
 def judge(q):
     if q.get("override") in ("hold", "miss", "good"):
         return q["override"]
+    if q.get("task"):
+        return q.get("verdict") if q.get("verdict") in ("good", "hold", "miss") else "miss"
     if q.get("recall"):
         return "good" if q.get("mark") == "got it" else "miss"
     if not q.get("right") and not (q.get("credit", 0) >= 1):
@@ -78,6 +95,8 @@ def judge(q):
 
 
 def error_type(q):
+    if q.get("task"):
+        return {"hold": "task done with the source open", "miss": "task checks not met"}.get(q.get("verdict"))
     if q.get("recall"):
         return None if q.get("mark") == "got it" else "recall " + str(q.get("mark") or "missed")
     if q.get("right"):
@@ -238,6 +257,15 @@ def cmd_add(a):
         if k in over:
             rec["override"] = over.pop(k)
         qs.append(rec)
+    # A practice task line carries one verdict; its record is q "t1", mapped by its id (default "<page>.t1").
+    tv = re.search(r"\| verdict: (good|hold|miss)", line)
+    if kind == "task" and tv:
+        rec = {"q": "t1", "task": True, "verdict": tv.group(1), "right": tv.group(1) == "good", "credit": 1 if tv.group(1) == "good" else 0}
+        if "t1" in ids:
+            rec["id"] = ids["t1"]
+        if "t1" in over:
+            rec["override"] = over.pop("t1")
+        qs.append(rec)
     # Free-recall marks count only when the page tagged the item with a concept (its id is in "recall ids"); older lines have none.
     rm = re.search(r"\| recall: ([^|]*)", line)
     texts = dict(re.findall(r'(r\d+) "([^"]*)"', (re.search(r"\| recall answers: ([^|]*)", a.line) or [0, ""])[1]))
@@ -318,7 +346,7 @@ def cmd_page(a):
         n_due, auto, _ = backlog_stats([r for r in live if is_due(r)], a.size)
         backlog = auto if a.backlog is None else a.backlog
     # Which registry ids can the pages actually serve? Drop the rest before taking two per concept.
-    want = sorted({q.split(".")[0] for r in live if r["concept"] in reg for q in reg[r["concept"]]["questions"]})
+    want = sorted({q.split(".")[0] for r in live if r["concept"] in reg for q in quiz_ids(reg[r["concept"]]) + [x for x in reg[r["concept"]]["questions"] if is_recall_id(x)]})
     pfiles = {p: find_page_file(p, a.pages) for p in want}
     src = lesson_questions(sorted({f for f in pfiles.values() if f})) if any(pfiles.values()) else {}
 
@@ -346,7 +374,7 @@ def cmd_page(a):
         for r in live:
             c = reg[r["concept"]]
             s = st[c["slug"]]
-            qids = [q for q in c["questions"] if not is_recall_id(q)]
+            qids = quiz_ids(c)
             pool = [q for q in qids if servable(q)]
             if len(pool) < len(qids):
                 print(f"warning: concept {c['slug']} lists {len(qids) - len(pool)} question id(s) its pages do not have; skipped", file=sys.stderr)
@@ -372,7 +400,7 @@ def cmd_page(a):
             print(f"warning: concept {r['concept']} is in the queue but no longer in the registry; skipped", file=sys.stderr)
             continue
         s = st.get(c["slug"], {"asked": [], "missed": [], "errors": []})
-        qids = [q for q in c["questions"] if not is_recall_id(q)]
+        qids = quiz_ids(c)
         pool = [q for q in qids if servable(q)]
         if len(pool) < len(qids):
             print(f"warning: concept {c['slug']} lists {len(qids) - len(pool)} question id(s) its pages do not have; skipped", file=sys.stderr)

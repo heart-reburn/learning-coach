@@ -11,6 +11,8 @@
 //   at: "concept1" renders a sample into <div id="sample-concept1"> inside the explanation; without it the sample goes first in #quiz.
 //   multi: true forces checkboxes when only one option is correct (counts-shown pages only).
 //   single: true renders radios on a hidden-count page. By default every question there is select-all-that-apply, so the input type never gives the count away.
+//   order: [item, ...] in the correct order replaces options (an "order the steps" question, at least 2 items, plus why). It is shown shuffled with up and down buttons; right only for the exact order. Scored like any question; not allowed as a sample.
+// task: { task, steps: [..], checks: [..], concept } with kind "task" renders a practice task into #task: a steps checklist, "how to confirm" checks, and whether the source was open. Verdict: all checks met with the source closed = good, with it open = hold, otherwise miss. The result line carries "verdict:" and "ids: t1 <page>.t1".
 // Any text field may be a string, or { en, l2 } on a bilingual page (see lang.js).
 // Rules this component enforces:
 //   - answer options are shuffled once per learner and page; the order is saved, so a reload keeps it
@@ -25,19 +27,19 @@
 (function () {
   const L = window.LESSON;
   const state = { results: {}, credit: {}, sure: {}, recall: {}, reasons: {}, rself: {}, opened: {}, time: {}, partial: {} };
-  const KINDS = ["lesson", "drill", "review"];
+  const KINDS = ["lesson", "drill", "review", "task"];
   const KIND = KINDS.indexOf(L.kind) >= 0 ? L.kind : "lesson";
   const SECS = Number(L.secondsPerQuestion) > 0 ? Math.round(Number(L.secondsPerQuestion)) : 0;
   const GLOSSARY = (Array.isArray(L.glossary) ? L.glossary : []).filter((g) => g && typeof g === "object" && g.term);
   // A content signature in the key: if the page's questions change, old saved answers no longer apply.
   function signature() {
-    const t = JSON.stringify([L.questions, L.recall, L.glossary]);
+    const t = JSON.stringify([L.questions, L.recall, L.glossary, L.task]);
     let h = 5381;
     for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
   const KEY = "learning-coach-progress:" + L.id + ":" + location.pathname + ":" + signature();
-  let saved = { order: {}, answers: {}, sure: {}, reason: {}, checked: {}, recall: {}, rself: {}, opened: {}, time: {}, fb: {}, changes: {}, redraw: {} };
+  let saved = { order: {}, answers: {}, sure: {}, reason: {}, checked: {}, recall: {}, rself: {}, opened: {}, time: {}, fb: {}, changes: {}, redraw: {}, task: {} };
 
   function load() {
     try {
@@ -72,7 +74,11 @@
     opened: "You opened a term, so this question counts as guessing.",
     terms: "Open the definition of {term}", pace: "Pace {t} of {m}",
     redrawask: "Redraw the map from memory, then mark how it went.",
-    redrawfull: "Redrew it fully", redrawpart: "Partly", redrawnot: "Not yet"
+    redrawfull: "Redrew it fully", redrawpart: "Partly", redrawnot: "Not yet",
+    orderask: "Put the steps in order, first step at the top. Use the arrows.", up: "Up", down: "Down",
+    inplace: "In the right place.", notinplace: "Not here. Right place: step {n}.", orderwrong: "Not quite. The marks below show which steps were out of place.",
+    task: "Practice task", tsteps: "Steps (tick each as you do it)", tchecks: "How to confirm it worked (tick each you saw)",
+    tsrc: "Was the source open?", srcclosed: "No, source closed", srcopen: "Yes, source open"
   };
   const MIN_REASON = 10;
   // Length in code points, so Chinese and emoji count as one each.
@@ -307,13 +313,14 @@
     } : null;
     card.append(rich("div", { class: "stem" }, q.stem, ctx), defBox);
     const opts = Array.isArray(q.options) ? q.options.filter((o) => o && typeof o === "object") : [];
-    if (!opts.length) { root.append(card); return; }
+    const ord = !sample && Array.isArray(q.order) && q.order.length >= 2 ? q.order : null;
+    if (!opts.length && !ord) { root.append(card); return; }
     const need = opts.filter((o) => o.correct).length;
     // Hidden-count pages render every question as select-all-that-apply, so the input type never signals the count; only `single: true` makes radios.
-    const multi = L.showCount === true ? q.multi === true || need > 1 : q.single !== true;
+    const multi = ord ? false : L.showCount === true ? q.multi === true || need > 1 : q.single !== true;
     if (multi) card.append(bi("p", { class: "pick" }, L.showCount === true ? ui("select", need) : ui("selectany")));
     const type = multi ? "checkbox" : "radio";
-    const rows = orderFor(name, opts.length).map((idx) => {
+    const rows = ord ? [] : orderFor(name, opts.length).map((idx) => {
       const o = opts[idx];
       const lab = el("label", { class: "option" });
       const input = el("input", { type, name });
@@ -332,7 +339,56 @@
     const verdict = el("div", { class: "verdict", "aria-live": "polite" });
     let locked = false;
 
+    // "Order the steps": cur holds the item indexes in the learner's current order; right only when it is 0, 1, 2, ...
+    let cur = null, ordList = null, ordWhy = null;
+    if (ord) {
+      const n = ord.length, s0 = saved.answers[name], sh = orderFor(name, n);
+      const fresh = sh.every((v, i) => v === i) ? sh.slice(1).concat(sh[0]) : sh;
+      cur = Array.isArray(s0) && s0.length === n && new Set(s0).size === n && s0.every((v) => Number.isInteger(v) && v >= 0 && v < n) ? s0.slice() : fresh;
+      card.append(bi("p", { class: "pick" }, ui("orderask")));
+      ordList = el("ol", { class: "orderlist" });
+      ordWhy = bi("p", { class: "why" }, q.why);
+      ordWhy.hidden = true;
+      card.append(ordList, ordWhy);
+    }
+    function paintOrder(focus) {
+      if (!ord) return;
+      ordList.textContent = "";
+      const btns = [];
+      cur.forEach((idx, pos) => {
+        const li = el("li", { class: "option" }), body = el("span"), mine = {};
+        body.append(rich("span", {}, ord[idx], ctx));
+        li.append(body);
+        if (locked) {
+          const ok = idx === pos, m = el("strong", { class: "mark" });
+          li.classList.add(ok ? "correct" : "wrong");
+          setText(m, ui(ok ? "inplace" : "notinplace", idx + 1));
+          body.append(m);
+        } else [[-1, "up"], [1, "down"]].forEach(([d, key]) => {
+          const j = pos + d, b = bi("button", { type: "button", class: "secondary" }, ui(key));
+          b.setAttribute("aria-label", plain(ui(key)) + ": " + plainEn(ord[idx]));
+          b.disabled = j < 0 || j >= cur.length;
+          b.onclick = () => { [cur[pos], cur[j]] = [cur[j], cur[pos]]; saved.answers[name] = cur.slice(); save(); paintOrder([j, key]); ready(); };
+          mine[key] = b;
+          li.append(b);
+        });
+        btns.push(mine);
+        ordList.append(li);
+      });
+      if (focus && btns[focus[0]] && !locked) {
+        const t = btns[focus[0]];
+        (t[focus[1]].disabled ? t[focus[1] === "up" ? "down" : "up"] : t[focus[1]]).focus();
+      }
+    }
+    paintOrder();
+
     function reveal() {
+      if (ord) {
+        locked = true;
+        paintOrder();
+        ordWhy.hidden = false;
+        return { right: cur.every((v, i) => v === i), same: 0, hits: 0, extra: 0 };
+      }
       let right = true, same = 0, hits = 0, extra = 0;
       rows.forEach((r) => {
         r.input.disabled = true;
@@ -447,7 +503,8 @@
     function missing() {
       const keys = [];
       const picked = rows.filter((r) => r.input.checked).length;
-      if (!multi) { if (picked !== 1) keys.push("pick1"); }
+      if (ord) { /* any arrangement can be checked */ }
+      else if (!multi) { if (picked !== 1) keys.push("pick1"); }
       else if (L.showCount === true) { if (picked !== need) keys.push("pickn"); }
       else if (picked < 1) keys.push("pickany");
       if (sure === null) keys.push("marksure");
@@ -477,6 +534,7 @@
       }
     }
     card.addEventListener("change", (ev) => {
+      if (ord) return;
       // Counts only unchecking a box or switching a radio, and only before Check; not the reason box, not later edits.
       const t = ev.target, prev = saved.answers[name];
       if (!locked && t && Array.isArray(prev) && ((t.type === "checkbox" && !t.checked) || (t.type === "radio" && prev.length > 0))) saved.changes[name] = (saved.changes[name] || 0) + 1;
@@ -517,7 +575,7 @@
       check.disabled = true;
       check.removeAttribute("title");
       const credit = right ? 1 : multi ? Math.max(0, (hits - extra) / need) : 0;
-      setText(verdict, right ? ui("correct") : multi && credit > 0 ? ui(extra ? "partialx" : "partial", { k: hits, m: need, x: extra }) : ui("wrong"));
+      setText(verdict, right ? ui("correct") : multi && credit > 0 ? ui(extra ? "partialx" : "partial", { k: hits, m: need, x: extra }) : ord ? ui("orderwrong") : ui("wrong"));
       verdict.className = "verdict " + (right ? "good" : "bad");
       state.results[name] = right;
       state.credit[name] = credit;
@@ -555,6 +613,39 @@
       if (timerEl && typeof saved.time[name] === "number") setText(timerEl, ui("pace", { t: mmss(saved.time[name]), m: mmss(SECS) }));
     }
     gates.push({ card, lockmsg, done: () => !!state.rself[name], activate: startTimer });
+  }
+
+  // Practice task: steps checklist, how-to-confirm checks, and whether the source was open. Closed-book verdict is worked out in updateResult.
+  function renderTask(root) {
+    const T = L.task;
+    if (!root || !T || typeof T !== "object") return;
+    const card = el("div", { class: "card" });
+    card.append(bi("div", { class: "qnum" }, ui("task")), bi("div", { class: "stem" }, T.task));
+    const group = (key, heading, items) => {
+      const box = el("div", { role: "group", "aria-label": plainEn(heading) });
+      box.append(bi("p", { class: "selfask" }, heading));
+      (Array.isArray(items) ? items : []).forEach((t, i) => {
+        const lab = el("label", { class: "option" }), cb = el("input", { type: "checkbox" });
+        cb.checked = (saved.task[key] || [])[i] === true;
+        cb.onchange = () => { const a = (saved.task[key] || []).slice(); a[i] = cb.checked; saved.task[key] = a; save(); updateResult(); };
+        lab.append(cb, rich("span", {}, t, null));
+        box.append(lab);
+      });
+      card.append(box);
+    };
+    group("steps", ui("tsteps"), T.steps);
+    group("checks", ui("tchecks"), T.checks);
+    const box = el("div", { role: "group", "aria-label": "Was the source open?" });
+    box.append(bi("p", { class: "selfask" }, ui("tsrc")));
+    [["closed", "srcclosed"], ["open", "srcopen"]].forEach(([v, key]) => {
+      const lab = el("label", { class: "option" }), r = el("input", { type: "radio", name: "source" });
+      r.checked = saved.task.source === v;
+      r.onchange = () => { saved.task.source = v; save(); updateResult(); };
+      lab.append(r, bi("span", {}, ui(key)));
+      box.append(lab);
+    });
+    card.append(box);
+    root.append(card);
   }
 
   // Compact one-line text for the result line: no pipes or line breaks, capped at 500 characters.
@@ -604,6 +695,18 @@
   function updateResult() {
     const out = document.getElementById("result");
     if (!out) return;
+    if (KIND === "task") {
+      const T = L.task || {}, st = saved.task, steps = Array.isArray(T.steps) ? T.steps : [], checks = Array.isArray(T.checks) ? T.checks : [];
+      const n = (k, len) => Array.from({ length: len }, (_, i) => (st[k] || [])[i] === true).filter(Boolean).length;
+      const c = n("checks", checks.length);
+      const verdict = !st.source ? null : checks.length && c === checks.length ? (st.source === "closed" ? "good" : "hold") : "miss";
+      out.textContent = "Task " + L.id + " | verdict: " + (verdict || "(unfinished, say whether the source was open)") +
+        " | steps: " + n("steps", steps.length) + "/" + steps.length + " | checks: " + c + "/" + checks.length + " | source: " + (st.source || "not marked") +
+        (verdict ? " | ids: t1 " + L.id + ".t1" : "") + " | page feedback: " + fbText();
+      const again0 = document.getElementById("startover");
+      if (again0) again0.hidden = !verdict;
+      return;
+    }
     const byNumber = (o) => Object.keys(o).sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10));
     const nq = scored().length;
     const fin = byNumber(state.results).filter((k) => state.rself[k]);
@@ -655,6 +758,7 @@
     renderRecall(document.getElementById("recall"));
     renderGlossary();
     renderRedraw(document.getElementById("redraw"));
+    renderTask(document.getElementById("task") || document.getElementById("quiz"));
     renderFeedback(document.getElementById("feedback"));
     const quiz = document.getElementById("quiz");
     let sn = 0, qn = 0;

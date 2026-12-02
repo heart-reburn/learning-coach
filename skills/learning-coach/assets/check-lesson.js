@@ -18,6 +18,9 @@
 // bilingual label shift. Two content checks: a correct option sharing a run of 6 or more words with the concept text (echo; it should test transfer to a new case), and a
 // glossary term (English) that the page body never uses outside the glossary and the questions (taught before use; a simple plural counts). Sample questions (`sample: true`, unscored worked examples)
 // get the per-question checks but are left out of the count and length rules.
+// An "order the steps" question (`order: [items in the correct order]`, no options) is flagged when the order is missing or has one item, an item is empty,
+// an item carries a number, "first/then/finally" or a reason, there is no why, or it is a sample. A practice task page (kind "task", LESSON.task = { task, steps, checks, concept })
+// needs the task text, at least one step and one check, no numbered steps, and a concept tag (required once a registry exists; a concept the registry marks lookup is flagged on any page).
 const fs = require("fs");
 const vm = require("vm");
 const args = process.argv.slice(2);
@@ -31,15 +34,17 @@ const window = {};
 try { vm.runInNewContext(m[1], { window }, { timeout: 1000 }); }
 catch (e) { console.error("window.LESSON could not be evaluated: " + e.message); process.exit(2); }
 const L = window.LESSON;
-const drillLike = L && (L.kind === "drill" || L.kind === "review"); // pages with no teaching sections
-if (!L || !Array.isArray(L.questions) || !L.questions.length) { console.error("window.LESSON has no questions"); process.exit(2); }
+const isTask = !!L && L.kind === "task";
+const drillLike = L && (L.kind === "drill" || L.kind === "review" || isTask); // pages with no teaching sections
+if (isTask && L && !Array.isArray(L.questions)) L.questions = [];
+if (!L || !Array.isArray(L.questions) || (!L.questions.length && !isTask)) { console.error("window.LESSON has no questions"); process.exit(2); }
 const scored = L.questions.filter((q) => !(q && q.sample === true));
-const langs = typeof (L.questions[0] || {}).stem === "string" ? [null] : ["en", "l2"];
+const langs = (isTask ? typeof (L.task || {}).task === "string" : typeof (L.questions[0] || {}).stem === "string") ? [null] : ["en", "l2"];
 const pick = (t, lang) => (lang ? (t && t[lang]) || "" : t || "");
 const len = (s) => [...s].length;
 const problems = [];
-if (L.kind !== "review" && (scored.length < 6 || scored.length > 18)) problems.push("page has " + scored.length + " scored questions (samples excluded); write 6 to 18, about 10");
-if (!Array.isArray(L.glossary) || !L.glossary.length) problems.push("no glossary");
+if (L.kind !== "review" && !isTask && (scored.length < 6 || scored.length > 18)) problems.push("page has " + scored.length + " scored questions (samples excluded); write 6 to 18, about 10");
+if (!isTask && (!Array.isArray(L.glossary) || !L.glossary.length)) problems.push("no glossary");
 L.questions.filter((q) => q && q.sample === true && q.at).forEach((q) => { if (!html.includes('id="sample-' + q.at + '"')) problems.push('sample at "' + q.at + '": no matching div id="sample-' + q.at + '"'); });
 if (Array.isArray(L.glossary)) L.glossary.forEach((g, i) => {
   langs.forEach((lang) => {
@@ -124,9 +129,41 @@ const RUN = 6;
 const conceptRuns = new Set();
 for (let i = 0; i + RUN <= conceptWords.length; i++) conceptRuns.add(conceptWords.slice(i, i + RUN).join(" "));
 
+// Item text must not give the order away: no numbers, no first/then/finally, no reasons.
+const CUE = /^\s*(step\s*)?\d+\s*[.):]|^\s*(first|second|third|next|then|finally|last|lastly)\b|\b(because|since|so that|in order to)\b|因为|所以|以便|为了|首先|然后|最后/i;
+if (isTask) {
+  const T = L.task && typeof L.task === "object" ? L.task : null;
+  if (!T) problems.push("task page has no LESSON.task");
+  else langs.forEach((lang) => {
+    const tag = lang ? "task (" + lang + ")" : "task";
+    if (!pick(T.task, lang)) problems.push(tag + ": no task text");
+    ["steps", "checks"].forEach((k) => {
+      const items = Array.isArray(T[k]) ? T[k] : [];
+      if (!items.length) problems.push(tag + ": no " + k + " (write at least one)");
+      items.forEach((it, i) => {
+        const t = pick(it, lang);
+        if (!t) problems.push(tag + ": " + k + " " + (i + 1) + " has no text");
+        else if (/^\s*(step\s*)?\d+\s*[.):]/i.test(t)) problems.push(tag + ": " + k + " " + (i + 1) + " starts with a number; the page numbers nothing, write the action only: \"" + t + "\"");
+      });
+    });
+  });
+}
 let qn = 0, sn = 0;
 L.questions.forEach((q) => {
   const n = q.sample === true ? "sample " + ++sn : "q" + ++qn;
+  if (q && "order" in q) {
+    const items = Array.isArray(q.order) ? q.order : [];
+    if (items.length < 2) problems.push(n + ": order has " + items.length + " item(s); list at least 2 steps in their correct order");
+    if (q.sample === true) problems.push(n + ": an order question cannot be a sample");
+    langs.forEach((lang) => {
+      const tag = lang ? n + " (" + lang + ")" : n;
+      const texts = items.map((i) => pick(i, lang));
+      if (texts.some((t) => !t) || !pick(q.stem, lang)) problems.push(tag + ": missing text");
+      if (!pick(q.why, lang)) problems.push(tag + ": no why");
+      texts.forEach((t) => { if (t && CUE.test(t)) problems.push(tag + ": an order item gives away its place (number, first/then/finally or a reason); state only the step: \"" + t + "\""); });
+    });
+    return;
+  }
   if (!Array.isArray(q.options) || !q.options.length) { problems.push(n + ": no options"); return; }
   const need = q.options.filter((o) => o.correct).length;
   const maxOpt = drillLike ? 6 : 5;
@@ -177,9 +214,9 @@ const rank = (q, lang) => {
   return "middle";
 };
 // A review page mixes questions already checked on their own pages, so the length pattern is not re-checked.
-if (L.kind !== "review") langs.forEach((lang) => {
+if (L.kind !== "review" && !isTask) langs.forEach((lang) => {
   const tag = lang ? "(" + lang + ") " : "";
-  const ranks = scored.map((q) => rank(q, lang));
+  const ranks = scored.filter((q) => q.options).map((q) => rank(q, lang));
   const n = ranks.length, cap = Math.ceil(n / 4);
   const count = (r) => ranks.filter((x) => x === r).length;
   const where = (r) => ranks.map((x, i) => (x === r ? "q" + (i + 1) : null)).filter(Boolean).join(" ");
@@ -205,6 +242,11 @@ if (!registryPath) {
   autoRegistry = [dir, path.dirname(dir)].map((d) => path.join(d, "concept-registry.json")).find((f) => fs.existsSync(f)) || null;
 }
 const registryExists = !!(registryPath || autoRegistry);
+const taskConcept = isTask && L.task && L.task.concept;
+if (isTask) {
+  if (!taskConcept && registryExists) problems.push("task: no concept slug (task.concept; a registry exists, so every task names its concept)");
+  if (taskConcept && Array.isArray(L.concepts) && !L.concepts.includes(taskConcept)) problems.push('task: concept "' + taskConcept + '" is not in LESSON.concepts');
+}
 if (Array.isArray(L.concepts)) {
   const declared = new Set(L.concepts);
   scored.forEach((q, i) => {
@@ -220,8 +262,10 @@ if (registryExists) recallItems.forEach((r, i) => { if (!r || !r.concept) proble
 if (registryPath) {
   const reg = JSON.parse(fs.readFileSync(registryPath, "utf8"));
   const known = new Set((Array.isArray(reg) ? reg : reg.concepts || []).map((c) => c.slug));
-  const tags = new Set([...(Array.isArray(L.concepts) ? L.concepts : []), ...scored.map((q) => q.concept), ...recallItems.map((r) => r && r.concept)].filter(Boolean));
+  const tags = new Set([...(Array.isArray(L.concepts) ? L.concepts : []), taskConcept, ...scored.map((q) => q.concept), ...recallItems.map((r) => r && r.concept)].filter(Boolean));
   if (!tags.size) problems.push("page has no concept tags, so nothing can be checked against the registry; tag its questions and add its concepts to the registry");
+  const lookup = new Set((Array.isArray(reg) ? reg : reg.concepts || []).filter((c) => c.lookup === true).map((c) => c.slug));
+  tags.forEach((c) => { if (lookup.has(c)) problems.push('concept "' + c + '" is marked lookup in the registry; look-up data is not quizzed, so drop the tag'); });
   tags.forEach((c) => { if (!known.has(c)) problems.push('concept "' + c + '" is not in the registry (append it when the page is built)'); });
 }
 

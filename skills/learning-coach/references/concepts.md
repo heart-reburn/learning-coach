@@ -17,6 +17,7 @@ Read each unit of the source in full and write one registry entry for every test
 - page: the page that teaches it. questions: ids of the scored questions that test it, "<page>.q<number>".
 - Also record the source location (file and section) in a `source` field when the source is long.
 - questions may also hold free-recall ids, "<page>.r<number>": the recall item on that page, which carries the same slug in its `concept` field. Every recall item on a page names its concept; the checker requires it once a registry exists. A recall mark feeds the queue like a question (got it is good, partly and missed are misses; the coach may hold one in the debrief).
+- lookup (optional): `true` for look-up data (phone numbers, URLs, lists to consult, not to memorize). A lookup concept is never queued, never put in a review page, and needs no question; the checker flags a question tagged with it. Put the data on a reference sheet instead.
 - weight (optional, formal test only): a number; among due concepts the higher weight is reviewed first. Leave it out otherwise.
 
 ## Registry by page

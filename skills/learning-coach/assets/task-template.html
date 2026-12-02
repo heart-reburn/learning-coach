@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Practice task page template. Save as tasks/NNNN-slug.html; assets/ sits beside it. Kind "task": a thing to do for real, not a quiz.
+     Fill LESSON.task: task = the goal in one line; steps = plain actions, no numbers; checks = what the learner should see to know it worked
+     (a setting's value, a command's output); concept = a registry slug. Fields may be { en, l2 } on a bilingual page (see lesson-template.html).
+     Verdict: all checks met with the source closed = good, with it open = hold, otherwise miss. See references/lessons.md, "Practical formats". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHORT TASK NAME</title>
+<script src="../assets/lang.js"></script>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<noscript><p class="note">This page needs JavaScript.</p></noscript>
+<h1>TASK TITLE: WHAT WILL BE DONE</h1>
+<p class="meta">Practice task NNNN · about 20 minutes · do it on the real machine or case</p>
+<div id="task"></div>
+<h2>Feedback on this page</h2>
+<div id="feedback"></div>
+<h2>Your result</h2>
+<p>Copy this line and paste it to your coach.</p>
+<div class="result" id="result"></div>
+<p class="row" style="margin-top:.6rem"><button id="copy">Copy result</button></p>
+</main>
+<script>
+window.LESSON = {
+  id: "NNNN-slug", kind: "task", concepts: ["concept-slug"],
+  task: {
+    concept: "concept-slug",
+    task: "ONE LINE: WHAT THE LEARNER WILL SET UP OR DO",
+    steps: ["ACTION ONE", "ACTION TWO"],
+    checks: ["WHAT YOU SHOULD SEE IF STEP ONE TOOK", "WHAT YOU SHOULD SEE IF STEP TWO TOOK"]
+  }
+};
+</script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

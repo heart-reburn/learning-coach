@@ -193,3 +193,6 @@ svg[viewBox^="0 0 320"] { width: 448px; min-width: 400px; max-width: none; }
   svg[viewBox^="0 0 500"], svg[viewBox^="0 0 470"], svg[viewBox^="0 0 360"], svg[viewBox^="0 0 320"] { width: 100%; min-width: 0; max-width: 100%; height: auto; }
 }
 #bigpicture svg, #together svg, #chapter-map svg, .concept svg { margin-left: auto; margin-right: auto; }
+.orderlist { list-style: none; padding: 0; margin: .4rem 0; }
+.orderlist .option { cursor: default; gap: .4rem; flex-wrap: wrap; }
+.orderlist .option > span { flex: 1 1 12rem; }
