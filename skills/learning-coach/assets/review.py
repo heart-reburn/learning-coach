@@ -13,6 +13,10 @@ Commands
   review.py queue  --registry R --results F [--out review-queue.csv] [--today D] [--gaps 1,3,7,14,30] [--deadline D]
   review.py page   --queue review-queue.csv --registry R --results F --pages lessons drills --out drills/0009-review.html
                    [--size 12] [--today D]
+  review.py page   --random --registry R --results F --pages lessons drills --out drills/0009-mix.html [--size 12]
+                   Random mix: every concept with at least one recorded attempt (solid included), questions drawn
+                   at random and interleaved so no two in a row share a concept, unasked questions first.
+                   --queue is not needed. Same page kind (review), closed book, same result line.
 
 The spacing rule (one place, used by queue and page)
   Each concept has a rung, starting at 0. One page's questions on a concept give one verdict:
@@ -224,11 +228,18 @@ def find_page_file(page, dirs):
 def cmd_page(a):
     reg = {c["slug"]: c for c in load_registry(a.registry)}
     today = a.today or dt.date.today().isoformat()
-    qrows = list(csv.DictReader(open(a.queue, encoding="utf8")))
-    live = [r for r in qrows if r["status"] != "solid" and r["status"] != "new"]
-    live.sort(key=lambda r: (0 if r["due"] and r["due"] <= today else 1, int(r["rung"]), -int(r["lapses"]), r["last_date"]))
     attempts = read_json(a.results) if a.results and os.path.exists(a.results) else []
     st = concept_state(attempts, list(reg.values()), DEFAULT_GAPS)
+    if a.random:
+        live = [{"concept": slug, "due": "", "status": st[slug]["status"]} for slug in reg if slug in st]
+        if not live:
+            sys.exit("nothing to mix: no concept has a recorded attempt")
+    else:
+        if not a.queue:
+            sys.exit("--queue is required unless --random is given")
+        qrows = list(csv.DictReader(open(a.queue, encoding="utf8")))
+        live = [r for r in qrows if r["status"] != "solid" and r["status"] != "new"]
+        live.sort(key=lambda r: (0 if r["due"] and r["due"] <= today else 1, int(r["rung"]), -int(r["lapses"]), r["last_date"]))
     # Which registry ids can the pages actually serve? Drop the rest before taking two per concept.
     want = sorted({q.split(".")[0] for r in live if r["concept"] in reg for q in reg[r["concept"]]["questions"]})
     pfiles = {p: find_page_file(p, a.pages) for p in want}
@@ -243,6 +254,30 @@ def cmd_page(a):
         return 1 <= int(n[1:]) <= len([x for x in L.get("questions", []) if x.get("sample") is not True])
 
     picks = []
+    if a.random:
+        pools = {}
+        for r in live:
+            c = reg[r["concept"]]
+            s = st[c["slug"]]
+            pool = [q for q in c["questions"] if servable(q)]
+            if len(pool) < len(c["questions"]):
+                print(f"warning: concept {c['slug']} lists {len(c['questions']) - len(pool)} question id(s) its pages do not have; skipped", file=sys.stderr)
+            fresh = [q for q in pool if q not in s["asked"]]
+            old = [q for q in pool if q in s["asked"]]
+            random.shuffle(fresh); random.shuffle(old)
+            if pool:
+                pools[c["slug"]] = [fresh, old]
+        last = None
+        while pools and len(picks) < a.size:
+            cand = [k for k in pools if k != last] or list(pools)
+            fresh_c = [k for k in cand if pools[k][0]]
+            k = random.choice(fresh_c or cand)
+            f, o = pools[k]
+            picks.append((k, f.pop(0) if f else o.pop(0)))
+            last = k
+            if not f and not o:
+                del pools[k]
+        live = []
     for r in live:
         c = reg.get(r["concept"])
         if c is None:
@@ -306,7 +341,7 @@ def cmd_page(a):
 <main>
 <noscript><p class="note">This page needs JavaScript.</p></noscript>
 <h1>Review round</h1>
-<p class="meta">{len(questions)} questions on {len(lesson['concepts'])} concepts that are due or weakest · built {today}</p>
+<p class="meta">{len(questions)} questions on {len(lesson['concepts'])} concepts {'drawn at random' if a.random else 'that are due or weakest'} · built {today}</p>
 <h2>Terms on this page</h2>
 <div id="glossary"></div>
 <h2>Practice</h2>
@@ -343,7 +378,7 @@ def main():
     ad.add_argument("results"); ad.add_argument("line"); ad.add_argument("--date"); ad.add_argument("--ids")
     ad.set_defaults(f=cmd_add)
     pg = sp.add_parser("page")
-    pg.add_argument("--queue", required=True); pg.add_argument("--registry", required=True); pg.add_argument("--results")
+    pg.add_argument("--queue"); pg.add_argument("--random", action="store_true"); pg.add_argument("--registry", required=True); pg.add_argument("--results")
     pg.add_argument("--pages", nargs="+", required=True); pg.add_argument("--out", required=True)
     pg.add_argument("--size", type=int, default=12); pg.add_argument("--today")
     pg.set_defaults(f=cmd_page)

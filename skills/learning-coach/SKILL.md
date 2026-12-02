@@ -59,6 +59,8 @@ These are the tools used at every level. See `references/techniques.md` for what
 
 "Quiz me on X" with no study goal: ask one question, quick quiz or a study cycle. A quick quiz is five questions in chat, options shuffled and unmarked, with feedback after each answer and no log row. Each question still takes a sure or guessing mark and a one-line reason before feedback; multi-select questions do not say how many to pick.
 
+With a learner folder holding a concept registry and results, "quiz me randomly" or "test me on everything I learned" builds an HTML round with `review.py page --random` instead: every concept attempted so far, questions mixed, closed book. Keep the answer key out of chat and out of any file the learner can open; record the result with `review.py add` like any page.
+
 ## When something goes wrong
 
 | If | First move | If that fails |
