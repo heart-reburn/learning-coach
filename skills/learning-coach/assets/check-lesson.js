@@ -21,13 +21,49 @@
 // An "order the steps" question (`order: [items in the correct order]`, no options) is flagged when the order is missing or has one item, an item is empty,
 // an item carries a number, "first/then/finally" or a reason, there is no why, or it is a sample. A practice task page (kind "task", LESSON.task = { task, steps, checks, concept })
 // needs the task text, at least one step and one check, no numbered steps, and a concept tag (required once a registry exists; a concept the registry marks lookup is flagged on any page).
+// A page with no window.LESSON block that does not load quiz.js (a reference sheet or scope-map.html, built from reference-template.html)
+// gets the picture checks only: role="img", aria-label, <title>, label length and font size, and a relationship label on every arrow of a grouped map.
 const fs = require("fs");
 const vm = require("vm");
 const args = process.argv.slice(2);
 const regAt = args.indexOf("--registry");
 const registryPath = regAt >= 0 ? args.splice(regAt, 2)[1] : null;
 const html = fs.readFileSync(args[0], "utf8");
+const len = (s) => [...s].length;
+// Picture checks, shared by lesson pages and reference pages. isMap(index) says whether the svg at that offset is a map (nodes are sentences).
+const checkSvgs = (isMap, problems) => {
+  [...html.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)].forEach((m, i) => {
+    const map = isMap(m);
+    const maxChars = map ? 50 : 40, maxWords = map ? 10 : 6;
+    const tag = "svg " + (i + 1) + (map ? " (map)" : "");
+    if (!/\brole="img"/.test(m[1])) problems.push(tag + ': missing role="img"');
+    if (!/\baria-label="[^"]+"/.test(m[1])) problems.push(tag + ": missing aria-label");
+    if (!/<title>[^<]+<\/title>/.test(m[2])) problems.push(tag + ": missing <title>");
+    // A grouped concept map (has clusters) must name every arrow: as many labels as arrows, and every node-to-node arrow carries a relationship word.
+    if (/class="cluster"/.test(m[2])) {
+      const arrows = (m[2].match(/<path class="arrow/g) || []).length, labels = (m[2].match(/class="en lab"/g) || []).length;
+      if (labels < arrows) problems.push(tag + ": " + arrows + " arrows but " + labels + " relationship labels (every arrow in a grouped map needs one)");
+    }
+    [...m[2].matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].forEach((t) => {
+      const txt = t[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      if (/\|/.test(txt)) problems.push(tag + ': unsplit "|" in svg text: "' + txt + '"');
+      const fs0 = (t[1].match(/font-size\s*[=:]\s*"?'?(\d+(?:\.\d+)?)/) || [])[1];
+      if (len(txt) > maxChars) problems.push(tag + ': text of ' + len(txt) + ' characters (at most ' + maxChars + '): "' + txt + '"');
+      if (fs0 && Number(fs0) < 11) problems.push(tag + ": text with font-size " + fs0 + " (at least 11): \"" + txt + "\"");
+      const w = txt.split(" ").filter(Boolean).length;
+      if (w > maxWords) problems.push(tag + ': caption of ' + w + ' words (labels only, at most ' + maxWords + '; put the explanation in the concept text): "' + txt + '"');
+    });
+  });
+};
 const m = html.match(/<script>\s*(window\.LESSON[\s\S]*?)<\/script>/);
+if (!m && !/quiz\.js/.test(html)) {
+  // Reference sheet or scope map: no questions, so only the pictures are checked. A grouped map (cmap.py output) gets the map limits.
+  const problems = [];
+  checkSvgs((s) => /class="cluster"/.test(s[2]), problems);
+  if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
+  console.log("ok: reference page, " + (html.match(/<svg\b/g) || []).length + " pictures checked (no questions on this kind of page)");
+  process.exit(0);
+}
 if (!m) { console.error("no window.LESSON block found"); process.exit(2); }
 // The page data is evaluated in an empty context with a time limit; it gets no require or process of its own. This is not a security boundary; pages are written by the agent.
 const window = {};
@@ -41,7 +77,6 @@ if (!L || !Array.isArray(L.questions) || (!L.questions.length && !isTask)) { con
 const scored = L.questions.filter((q) => !(q && q.sample === true));
 const langs = (isTask ? typeof (L.task || {}).task === "string" : typeof (L.questions[0] || {}).stem === "string") ? [null] : ["en", "l2"];
 const pick = (t, lang) => (lang ? (t && t[lang]) || "" : t || "");
-const len = (s) => [...s].length;
 const problems = [];
 if (L.kind !== "review" && !isTask && (scored.length < 6 || scored.length > 18)) problems.push("page has " + scored.length + " scored questions (samples excluded); write 6 to 18, about 10");
 if (!isTask && (!Array.isArray(L.glossary) || !L.glossary.length)) problems.push("no glossary");
@@ -79,31 +114,9 @@ if (!drillLike) {
   const stripScripts = (h) => h.replace(/<script[\s\S]*?<\/script>/g, " ");
   const stripL2 = (h) => h.replace(/<(\w+)\b[^>]*class="[^"]*\bl2\b[^"]*"[^>]*>[\s\S]*?<\/\1>/g, " ");
   const plainText = (h) => stripL2(h).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ");
-  const svgs = [...html.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)];
   const mapRanges = ["bigpicture", "together"].map((id) => { const x = html.match(new RegExp('<section[^>]*id="' + id + '"[^>]*>[\\s\\S]*?</section>')); return x ? [x.index, x.index + x[0].length] : null; }).filter(Boolean);
-  svgs.forEach((m, i) => {
-    // A map's nodes are plain sentences (references/lessons.md), so maps get a looser limit than the small pictures.
-    const isMap = mapRanges.some(([a, b]) => m.index >= a && m.index < b);
-    const maxChars = isMap ? 50 : 40, maxWords = isMap ? 10 : 6;
-    const tag = "svg " + (i + 1) + (isMap ? " (map)" : "");
-    if (!/\brole="img"/.test(m[1])) problems.push(tag + ': missing role="img"');
-    if (!/\baria-label="[^"]+"/.test(m[1])) problems.push(tag + ": missing aria-label");
-    if (!/<title>[^<]+<\/title>/.test(m[2])) problems.push(tag + ": missing <title>");
-    // A grouped concept map (has clusters) must name every arrow: as many labels as arrows, and every node-to-node arrow carries a relationship word.
-    if (/class="cluster"/.test(m[2])) {
-      const arrows = (m[2].match(/<path class="arrow/g) || []).length, labels = (m[2].match(/class="en lab"/g) || []).length;
-      if (labels < arrows) problems.push(tag + ": " + arrows + " arrows but " + labels + " relationship labels (every arrow in a grouped map needs one)");
-    }
-    [...m[2].matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].forEach((t) => {
-      const txt = t[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (/\|/.test(txt)) problems.push(tag + ': unsplit "|" in svg text: "' + txt + '"');
-      const fs0 = (t[1].match(/font-size\s*[=:]\s*"?'?(\d+(?:\.\d+)?)/) || [])[1];
-      if (len(txt) > maxChars) problems.push(tag + ': text of ' + len(txt) + ' characters (at most ' + maxChars + '): "' + txt + '"');
-      if (fs0 && Number(fs0) < 11) problems.push(tag + ": text with font-size " + fs0 + " (at least 11): \"" + txt + "\"");
-      const w = txt.split(" ").filter(Boolean).length;
-      if (w > maxWords) problems.push(tag + ': caption of ' + w + ' words (labels only, at most ' + maxWords + '; put the explanation in the concept text): "' + txt + '"');
-    });
-  });
+  // A map's nodes are plain sentences (references/lessons.md), so maps get a looser limit than the small pictures.
+  checkSvgs((sv) => mapRanges.some(([a, b]) => sv.index >= a && sv.index < b), problems);
   const conceptHtml = [...html.matchAll(/<section[^>]*class="[^"]*\bconcept\b[^"]*"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => m[1]).join(" ");
   conceptText = plainText(conceptHtml);
   // Terms: both English and second-language glossary terms must appear in the page body before the glossary and quiz.

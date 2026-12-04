@@ -4,7 +4,7 @@ For a formal test or a deadline, extraction comes before any lesson is planned. 
 
 ## Extract every concept point
 
-Read each unit of the source in full and write one registry entry for every testable point, not only the ideas a concept map shows: a decision rule, a distinction, a number or threshold, a named pattern, a common trap. Rank by value for the test and cap each unit (about 12 to 15) so that every sentence does not become a concept. Show the learner the unit list to confirm; do not read any held-back mock or unseen test set.
+Read each unit of the source in full (for a folder of notes, one note is one unit: `references/sources.md`) and write one registry entry for every testable point, not only the ideas a concept map shows: a decision rule, a distinction, a number or threshold, a named pattern, a common trap. Rank by value for the test and cap each unit (about 12 to 15) so that every sentence does not become a concept. Show the learner the unit list to confirm; do not read any held-back mock or unseen test set.
 
 `concept-registry.json`, in the learner's folder (never in a scratchpad; never named `concepts.json`, which is a build output name). Written by hand, one entry per concept:
 
@@ -30,7 +30,7 @@ Group the concepts into categories (the test's own areas if it has them, else th
 
 ## Scope and concept map page
 
-Built in step 0, before the course map, registry or any lesson. File: `scope-map.html` in the learner's folder, made from `assets/reference-template.html`, with the concept-map SVG drawn by `assets/cmap.py`. It must pass `assets/check-lesson.js`. Contents:
+Built while setting up the subject, before the course map, registry or any lesson. File: `scope-map.html` in the learner's folder, made from `assets/reference-template.html` (its asset links become `assets/`, not `../assets/`), with the concept-map SVG drawn by `assets/cmap.py`. It must pass `assets/check-lesson.js`, which checks only the pictures on a page with no questions. Contents:
 - Scope in and out: what the course covers and what it deliberately leaves out, derived from the stated goal, deadline and source.
 - Key concepts grouped into categories, with the count per category. For a formal test, use the test's own areas; otherwise the source's themes.
 - A concept map showing how the categories and key concepts depend on each other and the order to learn them.

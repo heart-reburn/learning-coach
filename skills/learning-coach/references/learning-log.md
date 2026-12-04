@@ -1,6 +1,6 @@
 # Progress file
 
-Keep one file per subject, named `learning-log-<subject>.md`, in the learner's working folder. A separate working folder per subject is fine; the name stays the same. Read it at the start of every session and update it at the end. It is the only memory between sessions.
+Keep one file per subject, named `learning-log-<subject>.md`, in the learner's study folder (placement in `references/sources.md`). A separate working folder per subject is fine; the name stays the same. Read it at the start of every session and update it at the end. It is the only memory between sessions.
 
 ```markdown
 # Learning log: <subject>
@@ -16,7 +16,7 @@ Scope map: scope-map.html (confirmed, or unconfirmed until the learner answers)
 Lesson pages: <on or off>; languages: <English plus a second language: Simplified Chinese by default, or the learner's choice, or none for English only>
 Drill step: <single choice, multi-select, short answer, or open task>
 Last lesson: <number>   Last drill: <number>
-Current level: <1-6, name>
+Current level: <level name, such as Recall>
 Pass criteria for this level: <from levels.md, made specific to the subject>
 
 ## Course map

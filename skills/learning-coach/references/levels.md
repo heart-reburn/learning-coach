@@ -2,7 +2,7 @@
 
 Read the criteria for the learner's level before they study. A level is passed when the learner shows the evidence below, closed book, and meets the pass mark below on the level's check and the rebuild.
 
-**Pass mark.** At least 80% of the coach's private checklist points covered correctly (for Level 1, 80% of the self-test questions right). Mastery-learning programs commonly set the bar at 80-90%. Judge points by meaning, not wording.
+**Pass mark.** At least 80% of the coach's private checklist points covered correctly (for the Recall level, 80% of the self-test questions right). Mastery-learning programs commonly set the bar at 80-90%. Judge points by meaning, not wording.
 
 **Rebuild gate.** After the teach-back, the learner rewrites a one-page summary with no notes. Score it against the reference sheet's core concepts (or, when there is no reference sheet, the coach's private checklist) at the same pass mark. A level needs both. Record the result in the Checks table of the progress file.
 
