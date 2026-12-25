@@ -10,16 +10,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - name: Check frontmatter limits and file links
         run: python3 scripts/validate.py
+      - name: Run the review-page tests
+        run: |
+          python3 -I scripts/test_review.py
+          python3 -I scripts/test_assets.py
+      - name: Run the browser tests (headless Chrome, preinstalled on the runner)
+        env:
+          CI: "true"
+        run: python3 -I scripts/test_browser.py
       - name: Check the sample assets match the skill assets
         run: |
           for f in quiz.js lang.js lesson.css; do
             diff -q "skills/learning-coach/assets/$f" "docs/sample/assets/$f"
           done
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
       - name: Check the sample lesson for answer cues
         run: node skills/learning-coach/assets/check-lesson.js docs/sample/lessons/0001-inner-vs-left-join.html
       - name: Parse eval JSON files

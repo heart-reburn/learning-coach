@@ -170,6 +170,9 @@ svg .arrow.dash { stroke-dasharray: 5 4; }
 html[data-lang="both"] svg text.cl { transform: none; }
 html[data-lang="both"] svg text.lab.en { transform: translateY(-8px); }
 html[data-lang="both"] svg text.lab.l2 { transform: translateY(9px); }
+/* Loop labels are turned on their side: keep both lines right of the loop line, English nearer it. */
+html[data-lang="both"] svg .lab-g text.lab.en { transform: none; }
+html[data-lang="both"] svg .lab-g text.lab.l2 { transform: translateY(13px); }
 
 .gloss { padding-left: 1.1rem; }
 .gloss li { margin-bottom: .8rem; }
@@ -186,13 +189,37 @@ details.check summary { cursor: pointer; font: 600 .95rem -apple-system, BlinkMa
 /* Diagrams scaled to fit main (640px inner width) while staying readable on narrow screens */
 #bigpicture, #together, #chapter-map, .concept, .group { overflow-x: auto; }
 svg[viewBox^="0 0 500"] { width: 640px; min-width: 580px; max-width: none; }
+svg[viewBox^="0 0 524"] { width: 640px; min-width: 580px; max-width: none; }
 svg[viewBox^="0 0 470"] { width: 640px; min-width: 560px; max-width: none; }
 svg[viewBox^="0 0 360"] { width: 504px; min-width: 440px; max-width: none; }
 svg[viewBox^="0 0 320"] { width: 448px; min-width: 400px; max-width: none; }
 @media (max-width: 640px) {
-  svg[viewBox^="0 0 500"], svg[viewBox^="0 0 470"], svg[viewBox^="0 0 360"], svg[viewBox^="0 0 320"] { width: 100%; min-width: 0; max-width: 100%; height: auto; }
+  svg[viewBox^="0 0 500"], svg[viewBox^="0 0 524"], svg[viewBox^="0 0 470"], svg[viewBox^="0 0 360"], svg[viewBox^="0 0 320"] { width: 100%; min-width: 0; max-width: 100%; height: auto; }
 }
 #bigpicture svg, #together svg, #chapter-map svg, .concept svg { margin-left: auto; margin-right: auto; }
 .orderlist { list-style: none; padding: 0; margin: .4rem 0; }
 .orderlist .option { cursor: default; gap: .4rem; flex-wrap: wrap; }
 .orderlist .option > span { flex: 1 1 12rem; }
+
+/* Interactive diagrams: step-throughs, masked labels, what-if cases, closed-book mode (quiz.js) */
+svg .node, svg .arrow, svg .lbg, svg text.lab { transition: opacity .35s, stroke .35s, stroke-width .35s, fill .35s; }
+svg.walk .dim { opacity: .3; }
+svg .node.on { stroke: var(--accent); stroke-width: 3; animation: pop .45s ease-out; }
+svg .arrow.on { stroke: var(--accent); stroke-width: 2.5; }
+svg .arrow.on:not(.dash) { stroke-dasharray: var(--len, 700); animation: draw .8s ease-out forwards; }
+svg .node.start { stroke: var(--focus); }
+svg .node.decision { stroke: var(--focus); stroke-dasharray: 6 3; }
+svg .node.trap { stroke: var(--bad); fill: var(--bad-bg); }
+svg .node.outcome { stroke: var(--good); fill: var(--good-bg); }
+svg .masked, svg.walk .masked { opacity: 0; }
+@keyframes draw { from { stroke-dashoffset: var(--len, 700); } to { stroke-dashoffset: 0; } }
+@keyframes pop { 0% { stroke-width: 1.5; } 60% { stroke-width: 5; } 100% { stroke-width: 3; } }
+@media (prefers-reduced-motion: reduce) { svg .node.on, svg .arrow.on { animation: none; } svg .arrow.on:not(.dash) { stroke-dasharray: none; } svg * { transition: none; } }
+.walkbar { align-items: center; }
+.walkpos { color: var(--muted); font-size: .9rem; }
+.walknote { min-height: 2.6rem; }
+.walknote .predict { color: var(--muted); font-style: italic; }
+.explorer { border: 1px solid var(--rule); border-radius: 8px; padding: .4rem 1rem; margin: 1rem 0; }
+.explore-out table { margin: .5rem 0; }
+body.closed-book .book-part { display: none; }
+html[data-lang="both"] .l2.fallback { display: none; }

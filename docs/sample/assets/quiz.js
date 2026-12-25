@@ -39,7 +39,7 @@
     return h.toString(36);
   }
   const KEY = "learning-coach-progress:" + L.id + ":" + location.pathname + ":" + signature();
-  let saved = { order: {}, answers: {}, sure: {}, reason: {}, checked: {}, recall: {}, rself: {}, opened: {}, time: {}, fb: {}, changes: {}, redraw: {}, task: {} };
+  let saved = { order: {}, answers: {}, sure: {}, reason: {}, checked: {}, recall: {}, rself: {}, opened: {}, time: {}, fb: {}, changes: {}, redraw: {}, task: {}, book: {} };
 
   function load() {
     try {
@@ -78,7 +78,16 @@
     orderask: "Put the steps in order, first step at the top. Use the arrows.", up: "Up", down: "Down",
     inplace: "In the right place.", notinplace: "Not here. Right place: step {n}.", orderwrong: "Not quite. The marks below show which steps were out of place.",
     task: "Practice task", tsteps: "Steps (tick each as you do it)", tchecks: "How to confirm it worked (tick each you saw)",
-    tsrc: "Was the source open?", srcclosed: "No, source closed", srcopen: "Yes, source open"
+    reviewround: "Review round", recallhead: "Before you start: recall", termshead: "Terms on this page", practicehead: "Practice",
+    closedlead: "Closed book.", closedbody: "Do not open any source while you answer.", feedbackhead: "Feedback on this page",
+    resulthead: "Your result", copyline: "Copy this line and paste it to your coach.", copybtn: "Copy result",
+    fbclarity: "Explanations", fbfairness: "Questions", fblevel: "Difficulty",
+    fbplaceholder: "What would make this lesson or quiz better? Unclear terms, unfair questions, missing steps.",
+    tsrc: "Was the source open?", srcclosed: "No, source closed", srcopen: "Yes, source open",
+    step: "Step {n} of {m}", prev: "Back", next: "Next", showstep: "Show this step",
+    predictask: "Predict first: what happens in this step? Think it through, then show it.",
+    maskask: "Say what each arrow means, then reveal its label.", revealnext: "Reveal next label", revealall: "Reveal all",
+    cbstart: "Practise closed-book (hide the lesson)", cbpeek: "Peek at the lesson", cbhint: "Answer from memory; peeking is recorded in your result."
   };
   const MIN_REASON = 10;
   // Length in code points, so Chinese and emoji count as one each.
@@ -660,20 +669,22 @@
   const scored = () => (L.questions || []).filter((q) => !(q && q.sample === true));
 
   const FB = [
-    ["clarity", "Explanations", ["clear", "okay", "confusing"]],
-    ["fairness", "Questions", ["fair", "some unfair or tricky wording", "many unfair"]],
-    ["level", "Difficulty", ["too easy", "about right", "too hard"]],
+    ["clarity", "fbclarity", ["clear", "okay", "confusing"]],
+    ["fairness", "fbfairness", ["fair", "some unfair or tricky wording", "many unfair"]],
+    ["level", "fblevel", ["too easy", "about right", "too hard"]],
   ];
   function fbText() {
-    const parts = FB.filter(([k]) => saved.fb[k]).map(([k, label]) => label.toLowerCase() + " " + saved.fb[k]);
+    const parts = FB.filter(([k]) => saved.fb[k]).map(([k, label]) => EN[label].toLowerCase() + " " + saved.fb[k]);
     if (saved.fb.note) parts.push('note "' + oneLine(saved.fb.note) + '"');
     return parts.join(", ") || "none";
   }
   function renderFeedback(root) {
     if (!root) return;
     FB.forEach(([k, label, opts]) => {
-      const row = el("div", { class: "row", role: "group", "aria-label": label });
-      row.append(el("strong", {}, label + ": "));
+      const row = el("div", { class: "row", role: "group", "aria-label": EN[label] });
+      const lab = ui(label), strong = el("strong");
+      setText(strong, typeof lab === "string" ? lab + ": " : { en: lab.en + ": ", l2: lab.l2 + "：" });
+      row.append(strong);
       const btns = opts.map((o) => {
         const b = el("button", { class: "secondary", type: "button", "aria-pressed": "false" }, o);
         b.onclick = () => { saved.fb[k] = o; save(); paint(); updateResult(); };
@@ -684,7 +695,7 @@
       }
       row.append(...btns); root.append(row); paint();
     });
-    const note = el("textarea", { rows: "3", style: "width:100%", "aria-label": "What would make this lesson or quiz better?", placeholder: "What would make this lesson or quiz better? Unclear terms, unfair questions, missing steps." });
+    const note = el("textarea", { rows: "3", style: "width:100%", "aria-label": EN.fbplaceholder.split("?")[0] + "?", placeholder: plain(ui("fbplaceholder")) });
     note.value = typeof saved.fb.note === "string" ? saved.fb.note : "";
     note.addEventListener("input", () => { saved.fb.note = note.value; save(); updateResult(); });
     root.append(note);
@@ -745,6 +756,7 @@
       (rids ? " | recall ids: " + rids : "") +
       (rtext ? " | recall answers: " + rtext : "") +
       (document.getElementById("redraw") ? " | redraw: " + (saved.redraw.mark || "not marked") : "") +
+      (saved.book.used ? " | closed-book: " + (saved.book.peeked ? "peeked" : "yes") : "") +
       " | marks: " + marks +
       (ids ? " | ids: " + ids : "") +
       (nChanged ? " | answers changed before checking: " + nChanged : "") +
@@ -753,11 +765,162 @@
     if (again) again.hidden = done < nq;
   }
 
+  // Interactive diagrams. All optional; each needs ids that cmap.py writes (data-node, data-edge) on the page's svg.
+  //   walkthroughs: { "<container id>": { predict?: true, steps: [{ nodes: [id], edges: ["a->b"], note: text }] } }
+  //     Steps the learner moves through at their own pace. With predict: true the step stays hidden until they think and press Show.
+  //   maskLabels: ["<container id>"] hides every arrow label until the learner reveals it (say it first, then check).
+  //   explorers: { "<container id>": { prompt, map?: "<svg container id>", cases: [{ label, summary, table?: [[cell]], nodes?: [id], edges?: ["a->b"] }] } }
+  //     Pick a case, see its result; the case can light up part of a map.
+  //   closedBook (default on for lesson pages with a quiz): a button hides the teaching text; showing it again is recorded as peeking.
+  function mapOf(id) { const r = document.getElementById(id); return r && (r.tagName === "svg" ? r : r.querySelector("svg")); }
+  function lightMap(svg, nodes, edges, seen, release) {
+    if (!svg) return;
+    if (svg._release && svg._release !== release) svg._release();
+    svg._release = release || null;
+    const cur = new Set(nodes || []), curE = new Set(edges || []), sn = (seen && seen.n) || new Set(), se = (seen && seen.e) || new Set();
+    svg.classList.add("walk");
+    const all = svg.querySelectorAll("[data-node], [data-edge], [data-edge-label]");
+    all.forEach((n) => n.classList.remove("on"));
+    void svg.getBoundingClientRect(); // restart the arrow animation
+    all.forEach((n) => {
+      const nd = n.getAttribute("data-node"), eg = n.getAttribute("data-edge") || n.getAttribute("data-edge-label");
+      const on = nd ? cur.has(nd) : curE.has(eg), kept = nd ? sn.has(nd) : se.has(eg);
+      if (eg && n.getTotalLength) { try { n.style.setProperty("--len", Math.ceil(n.getTotalLength()) + 2); } catch (e) { /* not a path */ } }
+      n.classList.toggle("on", on);
+      n.classList.toggle("dim", !on && !kept);
+    });
+  }
+  function renderWalkthroughs() {
+    const W = L.walkthroughs;
+    if (!W || typeof W !== "object") return;
+    Object.keys(W).forEach((cid) => {
+      try {
+        const cfg = W[cid] || {}, steps = Array.isArray(cfg.steps) ? cfg.steps : [], svg = mapOf(cid);
+        if (!svg || !steps.length) return;
+        const predict = cfg.predict === true, host = svg.parentNode;
+        let i = 0, shown = !predict;
+        const bar = el("div", { class: "row walkbar" }), note = el("div", { class: "walknote", "aria-live": "polite" });
+        const back = bi("button", { class: "secondary", type: "button" }, ui("prev"));
+        const next = bi("button", { class: "secondary", type: "button" }, ui("next"));
+        const show = bi("button", { type: "button" }, ui("showstep"));
+        const pos = el("span", { class: "walkpos" });
+        bar.append(back, pos, show, next);
+        svg.after(bar, note);
+        // Another controller (an explorer) took over this picture: clear this one's step text until the learner steps again.
+        function idle() { pos.textContent = ""; note.textContent = ""; shown = false; show.hidden = false; back.disabled = i === 0; next.disabled = true; }
+        function paint() {
+          const seen = { n: new Set(), e: new Set() };
+          for (let k = 0; k < i; k++) { (steps[k].nodes || []).forEach((x) => seen.n.add(x)); (steps[k].edges || []).forEach((x) => seen.e.add(x)); }
+          const s = steps[i] || {};
+          lightMap(svg, shown ? s.nodes : [], shown ? s.edges : [], seen, idle);
+          setText(pos, ui("step", { n: i + 1, m: steps.length }));
+          note.textContent = "";
+          if (shown) { const t = typeof s.note === "string" || (s.note && typeof s.note === "object") ? s.note : ""; note.append(bi("p", {}, t)); }
+          else note.append(bi("p", { class: "predict" }, ui("predictask")));
+          show.hidden = shown; back.disabled = i === 0; next.disabled = !shown || i === steps.length - 1;
+        }
+        back.onclick = () => { i--; shown = true; paint(); };
+        next.onclick = () => { i++; shown = !predict; paint(); };
+        show.onclick = () => { shown = true; paint(); if (!next.disabled) next.focus(); };
+        host.classList.add("walkhost");
+        paint();
+      } catch (e) { console.error("walkthrough " + cid + " could not render", e); }
+    });
+  }
+  function renderMasks() {
+    (Array.isArray(L.maskLabels) ? L.maskLabels : []).forEach((cid) => {
+      const svg = mapOf(cid);
+      if (!svg) return;
+      const labs = [...new Set([...svg.querySelectorAll("[data-edge-label]")].map((n) => n.getAttribute("data-edge-label")))];
+      if (!labs.length) return;
+      let n = 0;
+      const set = () => labs.forEach((k, j) => svg.querySelectorAll('[data-edge-label="' + k + '"]').forEach((x) => x.classList.toggle("masked", j >= n)));
+      const bar = el("div", { class: "row" });
+      const one = bi("button", { class: "secondary", type: "button" }, ui("revealnext"));
+      const all = bi("button", { class: "secondary", type: "button" }, ui("revealall"));
+      const sync = () => { one.disabled = all.disabled = n >= labs.length; set(); };
+      one.onclick = () => { n++; sync(); };
+      all.onclick = () => { n = labs.length; sync(); };
+      bar.append(bi("span", { class: "selfask" }, ui("maskask")), one, all);
+      svg.after(bar);
+      sync();
+    });
+  }
+  function renderExplorers() {
+    const E = L.explorers;
+    if (!E || typeof E !== "object") return;
+    Object.keys(E).forEach((cid) => {
+      try {
+        const cfg = E[cid] || {}, root = document.getElementById(cid), cases = Array.isArray(cfg.cases) ? cfg.cases : [];
+        if (!root || !cases.length) return;
+        root.classList.add("explorer");
+        if (cfg.prompt) root.append(bi("p", { class: "selfask" }, cfg.prompt));
+        const row = el("div", { class: "row", role: "group" }), out = el("div", { class: "explore-out", "aria-live": "polite" });
+        const btns = cases.map((c, k) => {
+          const b = bi("button", { class: "secondary", type: "button", "aria-pressed": "false" }, c.label);
+          b.onclick = () => pick(k);
+          return b;
+        });
+        function idle() { btns.forEach((b) => { b.setAttribute("aria-pressed", "false"); b.classList.add("secondary"); }); out.textContent = ""; }
+        function pick(k) {
+          btns.forEach((b, j) => { b.setAttribute("aria-pressed", String(j === k)); b.classList.toggle("secondary", j !== k); });
+          const c = cases[k]; out.textContent = "";
+          if (Array.isArray(c.table) && c.table.length) {
+            const t = el("table"), tb = el("tbody");
+            c.table.forEach((r) => { const tr = el("tr"); r.forEach((cell) => tr.append(bi("td", {}, cell))); tb.append(tr); });
+            t.append(tb); out.append(t);
+          }
+          if (c.summary) out.append(bi("p", {}, c.summary));
+          const m = mapOf(cfg.map || "");
+          if (m) lightMap(m, c.nodes, c.edges, null, idle);
+        }
+        row.append(...btns); root.append(row, out);
+      } catch (e) { console.error("explorer " + cid + " could not render", e); }
+    });
+  }
+  const BOOK_PARTS = "#bigpicture, .concept, #together, #chapter-map, .group, #glossary, .explorer, [id^=\"sample-\"]";
+  function renderClosedBook() {
+    const quiz = document.getElementById("quiz");
+    if (!quiz || KIND !== "lesson" || L.closedBook === false || !document.querySelector(BOOK_PARTS)) return;
+    // Hide a heading, and the plain paragraphs under it, when its section holds a hidden part.
+    document.querySelectorAll("h2").forEach((h) => {
+      const sec = []; let n = h.nextElementSibling;
+      while (n && n.tagName !== "H2") { sec.push(n); n = n.nextElementSibling; }
+      if (!sec.some((x) => x.matches(BOOK_PARTS)) || sec.some((x) => x.matches("#quiz, #recall, #redraw, #feedback, #result, #task") || x.querySelector("#quiz, #recall, #redraw, #feedback, #result, #task"))) return;
+      h.classList.add("book-part"); sec.forEach((p) => p.classList.add("book-part"));
+    });
+    document.querySelectorAll(BOOK_PARTS).forEach((n) => n.classList.add("book-part"));
+    const bar = el("div", { class: "row bookbar" }), btn = el("button", { class: "secondary", type: "button" });
+    const paint = () => {
+      document.body.classList.toggle("closed-book", saved.book.on === true);
+      btn.setAttribute("aria-pressed", String(saved.book.on === true));
+      setText(btn, ui(saved.book.on ? "cbpeek" : "cbstart"));
+    };
+    btn.onclick = () => {
+      // Count only what still matters: practising closed-book after the scored questions are done is not closed-book, and peeking after finishing is not peeking.
+      const total = (L.questions || []).filter((q) => q && q.sample !== true).length;
+      const done = Object.keys(saved.checked).filter((k) => saved.checked[k] && !/^s\d/.test(k)).length;
+      if (saved.book.on) { if (done < total) saved.book.peeked = true; } else if (done === 0) saved.book.used = true;
+      saved.book.on = !saved.book.on; save(); paint(); updateResult();
+    };
+    bar.append(btn, bi("span", { class: "selfask" }, ui("cbhint")));
+    quiz.before(bar); paint();
+  }
+
+  // Review pages carry <span class="l2" data-ui="key">: fill it from the second-language table (trusted, ships with lang.js).
+  function fillUiLabels() {
+    const t = window.LESSON_L2_UI || {};
+    document.querySelectorAll("[data-ui]").forEach((n) => { const k = n.getAttribute("data-ui"); n.textContent = t[k] || EN[k] || ""; (n.closest(".l2") || n).classList.toggle("fallback", !t[k]); });
+  }
   document.addEventListener("DOMContentLoaded", () => {
     load();
+    fillUiLabels();
     renderRecall(document.getElementById("recall"));
     renderGlossary();
     renderRedraw(document.getElementById("redraw"));
+    renderWalkthroughs();
+    renderMasks();
+    renderExplorers();
     renderTask(document.getElementById("task") || document.getElementById("quiz"));
     renderFeedback(document.getElementById("feedback"));
     const quiz = document.getElementById("quiz");
@@ -777,6 +940,7 @@
       } catch (e) { console.error("question " + (q.sample === true ? "sample " + sn : qn) + " could not render", e); }
     });
     refreshGates();
+    renderClosedBook();
     const copy = document.getElementById("copy");
     if (copy) {
       const again = el("button", { id: "startover", class: "secondary", type: "button", style: "margin-left:.5rem" });

@@ -458,6 +458,12 @@ def cmd_page(a):
                 recall.append(item)
     bil = re.search(r'data-l2="[^"]*"( data-l2-name="[^"]*")?', htag)
     attrs = (" " + bil.group(0)) if bil else ""
+    def H(key, en):
+        # With a second language the text becomes an English span plus a span quiz.js fills from the language table; otherwise plain English.
+        return f'<span class="en">{en}</span><span class="l2" data-ui="{key}"></span>' if bil else en
+    CB_EN = "<strong>Closed book.</strong> Do not open any source while you answer."
+    # One block per language, like the lesson pages, so the bold lead stays with its sentence in every mode.
+    CB = f'<p class="en">{CB_EN}</p><p class="l2"><strong data-ui="closedlead"></strong> <span data-ui="closedbody"></span></p>' if bil else CB_EN
     lang_tag = '<script src="../assets/lang.js"></script>\n'  # with no second language the buttons stay hidden
     lesson = {"id": "review-" + today, "kind": "review", "reason": True, "concepts": sorted({s for s, _ in picks} | {x["concept"] for x in recall}),
               "glossary": list(gloss.values()), "recall": recall, "questions": questions}
@@ -472,19 +478,19 @@ def cmd_page(a):
 <body>
 <main>
 <noscript><p class="note">This page needs JavaScript.</p></noscript>
-<h1>Review round</h1>
+<h1>{H("reviewround", "Review round")}</h1>
 <p class="meta">{len(questions)} questions{f" and {len(recall)} recall items" if recall else ""} on {len(lesson['concepts'])} concepts {'drawn at random' if a.random else 'that are due or weakest'} · built {today}</p>
-<h2>Terms on this page</h2>
+{f'<h2>{H("recallhead", "Before you start: recall")}</h2>' + chr(10) + '<div id="recall"></div>' + chr(10) if recall else ''}<h2>{H("termshead", "Terms on this page")}</h2>
 <div id="glossary"></div>
-<h2>Practice</h2>
-<div class="note"><strong>Closed book.</strong> Do not open any source while you answer.</div>
+<h2>{H("practicehead", "Practice")}</h2>
+<div class="note">{CB}</div>
 <div id="quiz"></div>
-<h2>Feedback on this page</h2>
+<h2>{H("feedbackhead", "Feedback on this page")}</h2>
 <div id="feedback"></div>
-<h2>Your result</h2>
-<p>Copy this line and paste it to your coach.</p>
+<h2>{H("resulthead", "Your result")}</h2>
+<p>{H("copyline", "Copy this line and paste it to your coach.")}</p>
 <div class="result" id="result"></div>
-<p class="row" style="margin-top:.6rem"><button id="copy">Copy result</button></p>
+<p class="row" style="margin-top:.6rem"><button id="copy">{H("copybtn", "Copy result")}</button></p>
 </main>
 <script>
 window.LESSON = {json.dumps(lesson, ensure_ascii=False, indent=1).replace("</", "<\\/")};

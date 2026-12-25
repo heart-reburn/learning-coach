@@ -134,6 +134,13 @@ class RecallMarks(Folder):
         self.assertEqual([q["q"] for q in qs], ["q1"])
         self.assertEqual(self.rung(TODAY)[0], 1)
 
+    def test_closed_book_field_does_not_disturb_parsing(self):
+        line = ("Lesson p1 | score 1/1 | missed: none | sure and right: 1/1 (100%) | right but guessing: none | wrong but sure: none"
+                " | right answer, reason not right: none | recall: r1 got it | closed-book: peeked | marks: q1 sure, reason right \"because it holds\" | page feedback: none")
+        self.add(line, day(-10), "--ids", "q1=p1.q1")
+        self.assertEqual([q["q"] for q in jread(self.results)[0]["questions"]], ["q1"])
+        self.assertEqual(self.rung(TODAY)[0], 1)
+
     def test_lateness_never_moves_the_rung(self):
         self.add(self.line("got it"), day(-60))
         self.add(self.line("got it"), day(-30))  # 25 days after the review was due
@@ -160,6 +167,19 @@ class BuiltPage(Folder):
         self.assertEqual(len(L["recall"]), 1)
         self.assertEqual((L["recall"][0]["id"], L["recall"][0]["concept"]), ("p1.r1", "c1"))
         self.assertEqual(len(L["questions"]), 2)
+        page = (self.d / "drills" / "r.html").read_text()
+        self.assertIn('id="recall"', page)
+        self.assertNotIn("{H(", page)
+        self.assertIn("Before you start: recall", page)
+
+    def test_bilingual_source_gives_bilingual_headings(self):
+        page = self.d / "lessons" / "p1.html"
+        page.write_text(page.read_text(encoding="utf8").replace('<html lang="en">', '<html lang="en" data-l2="zh" data-l2-name="中文">'), encoding="utf8")
+        self.build()
+        text = (self.d / "drills" / "r.html").read_text(encoding="utf8")
+        self.assertIn('<span class="l2" data-ui="reviewround"></span>', text)
+        self.assertIn('data-ui="copybtn"', text)
+        self.assertIn('<p class="l2"><strong data-ui="closedlead"></strong>', text)
 
     def test_built_page_passes_the_checker(self):
         self.build()

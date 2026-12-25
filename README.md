@@ -19,9 +19,9 @@ It covers eight techniques: foundations (sleep, focus), retrieval practice, spac
 
 New material can come as a self-contained HTML page you open in the browser: recall first, worked examples with sources, a glossary, then practice questions. No server, no account.
 
-![A lesson page: recall box, short explanation, practice question](docs/img/lesson-page.png)
+![A concept picture stepped through with predict-first: the learner guesses what the next step does, then shows it](docs/img/lesson-page.png)
 
-The sample page, in English only, is in [`docs/sample/`](docs/sample/lessons/0001-inner-vs-left-join.html).
+The sample page is in [`docs/sample/`](docs/sample/lessons/0001-inner-vs-left-join.html).
 
 Features:
 

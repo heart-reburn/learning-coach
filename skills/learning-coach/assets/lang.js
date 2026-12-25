@@ -33,7 +33,13 @@
         opened: "你打开了术语定义，这题按蒙的算。", terms: "查看“{term}”的定义", pace: "用时 {t}，目标 {m}",
         redrawask: "凭记忆重画这张图，然后标记完成情况。", redrawfull: "完整重画", redrawpart: "部分重画", redrawnot: "还不会",
         orderask: "把步骤排好顺序，第一步在最上面。用箭头移动。", up: "上移", down: "下移", inplace: "位置正确。", notinplace: "位置不对。正确位置：第 {n} 步。", orderwrong: "不对。下面的标记显示了哪些步骤放错了位置。",
-        task: "实践任务", tsteps: "步骤（做一步勾一步）", tchecks: "如何确认做成了（看到就勾）", tsrc: "做的时候打开了资料吗？", srcclosed: "没有，资料是合上的", srcopen: "打开了资料"
+        task: "实践任务", tsteps: "步骤（做一步勾一步）", tchecks: "如何确认做成了（看到就勾）", tsrc: "做的时候打开了资料吗？", srcclosed: "没有，资料是合上的", srcopen: "打开了资料",
+        reviewround: "复习轮", recallhead: "开始之前：回忆", termshead: "本页术语", practicehead: "练习", closedlead: "闭卷。", closedbody: "答题时不要打开任何资料。",
+        feedbackhead: "对本页的反馈", resulthead: "你的结果", copyline: "复制这一行，粘贴给你的教练。", copybtn: "复制结果",
+        step: "第 {n} 步，共 {m} 步", prev: "上一步", next: "下一步", showstep: "显示这一步",
+        predictask: "先预测：这一步会发生什么？想好了再显示。", maskask: "先说出每个箭头的含义，再显示它的标签。", revealnext: "显示下一个标签", revealall: "全部显示",
+        cbstart: "闭卷练习（隐藏课文）", cbpeek: "偷看课文", cbhint: "凭记忆作答；偷看会记在你的结果里。",
+        fbclarity: "解释", fbfairness: "题目", fblevel: "难度", fbplaceholder: "怎样能让这节课或测验更好？术语不清、题目不公、缺少步骤。"
       }
     }
   };
@@ -203,6 +209,9 @@
       const y2 = Math.max(...boxes.map((b) => b.y + b.h)) + 2;
       const r = document.createElementNS(NS, "rect");
       r.setAttribute("class", "lbg");
+      const ek = elems.map((e) => e.getAttribute("data-edge-label")).find(Boolean);
+      if (ek) r.setAttribute("data-edge-label", ek);
+      ["masked", "dim", "on"].forEach((c) => { if (elems.some((e) => e.classList.contains(c))) r.classList.add(c); });
       r.setAttribute("x", x1.toFixed(1));
       r.setAttribute("y", y1.toFixed(1));
       r.setAttribute("width", Math.max(0, x2 - x1).toFixed(1));
@@ -212,7 +221,8 @@
     };
     document.querySelectorAll("svg").forEach((svg) => { try {
       svg.querySelectorAll("rect.lbg").forEach((r) => r.remove());
-      const labs = [...svg.querySelectorAll("text.lab")];
+      // Loop labels sit alone in their own lane right of the loop line, so they are never nudged.
+      const labs = [...svg.querySelectorAll("text.lab")].filter((l) => !l.closest(".lab-g"));
       labs.forEach((l) => {
         if (l._ox === undefined) { l._ox = l.getAttribute("x"); l._oy = l.getAttribute("y"); }
         l.setAttribute("x", l._ox); l.setAttribute("y", l._oy);

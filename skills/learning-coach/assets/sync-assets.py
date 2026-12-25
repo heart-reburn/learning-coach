@@ -12,7 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
-SHARED = ["lesson.css", "quiz.js", "lang.js", "check-lesson.js", "cmap.py", "review.py"]
+SHARED = ["lesson.css", "quiz.js", "lang.js", "check-lesson.js", "cmap.py", "review.py", "bundle.py"]
 SKILL = Path(__file__).resolve().parent
 TEMPLATES = {"lesson-template.html", "reference-template.html", "task-template.html", "sync-assets.py"}
 

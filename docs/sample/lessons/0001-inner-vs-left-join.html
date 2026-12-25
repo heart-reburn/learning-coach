@@ -70,16 +70,17 @@
 
 <section class="concept">
   <h3><span class="en">Concept three: ON or WHERE</span><span class="l2">概念三：放在 ON 还是 WHERE</span></h3>
-  <svg viewBox="0 0 320 110" role="img" aria-label="ON decides which rows match; WHERE then removes rows from the finished result" ><title>ON decides which rows match; WHERE then removes rows from the finished result</title>
+  <svg id="walk-concept3" viewBox="0 0 320 110" role="img" aria-label="ON decides which rows match; WHERE then removes rows from the finished result" ><title>ON decides which rows match; WHERE then removes rows from the finished result</title>
     <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
-    <rect class="node" x="10" y="35" width="90" height="40" rx="6"/><text class="en" x="55" y="60" text-anchor="middle">ON</text><text class="l2" x="55" y="60" text-anchor="middle">ON 匹配</text>
-    <rect class="node" x="115" y="35" width="90" height="40" rx="6"/><text class="en" x="160" y="60" text-anchor="middle">add NULL rows</text><text class="l2" x="160" y="60" text-anchor="middle">补 NULL</text>
-    <rect class="node" x="220" y="35" width="90" height="40" rx="6"/><text class="en" x="265" y="60" text-anchor="middle">WHERE</text><text class="l2" x="265" y="60" text-anchor="middle">筛选结果</text>
-    <path class="arrow" d="M100,55 H113" marker-end="url(#a3)"/><path class="arrow" d="M205,55 H218" marker-end="url(#a3)"/>
+    <rect class="node" data-node="on" x="10" y="35" width="90" height="40" rx="6"/><text class="en" x="55" y="60" text-anchor="middle">ON</text><text class="l2" x="55" y="60" text-anchor="middle">ON 匹配</text>
+    <rect class="node" data-node="nulls" x="115" y="35" width="90" height="40" rx="6"/><text class="en" x="160" y="60" text-anchor="middle">add NULL rows</text><text class="l2" x="160" y="60" text-anchor="middle">补 NULL</text>
+    <rect class="node" data-node="where" x="220" y="35" width="90" height="40" rx="6"/><text class="en" x="265" y="60" text-anchor="middle">WHERE</text><text class="l2" x="265" y="60" text-anchor="middle">筛选结果</text>
+    <path class="arrow" data-edge="on->nulls" d="M100,55 H113" marker-end="url(#a3)"/><path class="arrow" data-edge="nulls->where" d="M205,55 H218" marker-end="url(#a3)"/>
   </svg>
   <p class="en">WHERE runs on the finished result, and a comparison with NULL is never true. A WHERE test on a right-table column therefore removes the unmatched rows, and the LEFT JOIN acts like an INNER JOIN. A test that should only limit which matches count goes in ON. A test on the left table goes in WHERE, since ON never removes left rows.</p>
   <p class="l2">WHERE 作用在已经连好的结果上，而和 NULL 比较永远不为真。所以对右表某一列做 WHERE 测试，会把没有匹配的行删掉，LEFT JOIN 就变得和 INNER JOIN 一样。只想限制哪些匹配算数的测试，写在 ON 里。针对左表的测试写在 WHERE 里，因为 ON 不会删掉左表的行。</p>
 </section>
+<div id="explore-concept3"></div>
 <div id="sample-concept3"></div>
 
 <h2><span class="en">Putting it together</span><span class="l2">综合起来</span></h2>
@@ -87,6 +88,7 @@
   <p class="en">Say, in your own words, how each node leads to the next: what INNER JOIN drops, what LEFT JOIN adds back, and what WHERE can take away again.</p>
   <p class="l2">用你自己的话说说每个节点怎样引出下一个：INNER JOIN 丢掉什么，LEFT JOIN 补回什么，WHERE 又可能再拿走什么。</p>
   <svg viewBox="0 0 640 150" role="img" aria-label="The same map again: INNER JOIN keeps only matches, LEFT JOIN keeps every left row, ON or WHERE decides what survives; write how each leads to the next" ><title>The same map again: INNER JOIN keeps only matches, LEFT JOIN keeps every left row, ON or WHERE decides what survives; write how each leads to the next</title>
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
     <rect class="node" x="10" y="40" width="170" height="60" rx="8"/>
     <text class="en" x="95" y="66" text-anchor="middle">INNER JOIN keeps</text><text class="en" x="95" y="84" text-anchor="middle">only matches</text>
     <text class="l2" x="95" y="75" text-anchor="middle">内连接只保留匹配的行</text>
@@ -96,7 +98,7 @@
     <rect class="node" x="460" y="40" width="170" height="60" rx="8"/>
     <text class="en" x="545" y="66" text-anchor="middle">A condition goes in</text><text class="en" x="545" y="84" text-anchor="middle">ON or WHERE</text>
     <text class="l2" x="545" y="75" text-anchor="middle">条件放 ON 或 WHERE</text>
-    <path class="arrow" d="M180,70 H233" marker-end="url(#a1)"/><path class="arrow" d="M405,70 H458" marker-end="url(#a1)"/>
+    <path class="arrow" d="M180,70 H233" marker-end="url(#a4)"/><path class="arrow" d="M405,70 H458" marker-end="url(#a4)"/>
   </svg>
 </section>
 <div id="sample-together"></div>
@@ -147,6 +149,23 @@ window.LESSON = {
   kind: "lesson",
   concepts: ["inner-join", "left-join", "on-vs-where"],
   reason: true,
+  walkthroughs: {
+    "walk-concept3": { predict: true, steps: [
+      { nodes: ["on"], note: { en: "ON pairs each left row with the right rows that satisfy the condition.", l2: "ON 把每个左表行和满足条件的右表行配对。" } },
+      { nodes: ["nulls"], edges: ["on->nulls"], note: { en: "A left row with no partner is kept, with NULL in every right-table column.", l2: "没有配对的左表行会保留，右表各列补 NULL。" } },
+      { nodes: ["where"], edges: ["nulls->where"], note: { en: "WHERE tests the finished rows. A test on a right-table column is not true for NULL, so those rows disappear.", l2: "WHERE 检查已连好的行。对右表列的测试遇到 NULL 不为真，那些行就消失了。" } }
+    ] }
+  },
+  explorers: {
+    "explore-concept3": {
+      prompt: { en: "Same data, same LEFT JOIN. Predict which rows survive, then pick where the condition goes.", l2: "数据和 LEFT JOIN 都一样。先预测哪些行会留下，再选条件放在哪里。" },
+      map: "walk-concept3",
+      cases: [
+        { label: { en: "Condition in ON", l2: "条件放在 ON" }, nodes: ["on", "nulls"], edges: ["on->nulls"], table: [["Ana", "paid"], ["Ben", "NULL"]], summary: { en: "Ben stays, with NULL on the right.", l2: "Ben 留下，右侧为 NULL。" } },
+        { label: { en: "Condition in WHERE", l2: "条件放在 WHERE" }, nodes: ["where"], edges: ["nulls->where"], table: [["Ana", "paid"]], summary: { en: "WHERE drops Ben, because NULL = 'paid' is not true.", l2: "WHERE 删掉了 Ben，因为 NULL = 'paid' 不为真。" } }
+      ]
+    }
+  },
   glossary: [
     { term: { en: "ON clause", l2: "ON 子句" }, def: { en: "The condition after ON that decides which pairs of rows count as a match.", l2: "写在 ON 后面的条件，决定哪些行配成一对才算匹配。" } },
     { term: { en: "left table", l2: "左表" }, def: { en: "The table named before the join keyword; a LEFT JOIN keeps all of its rows.", l2: "写在连接关键字前面的那张表；LEFT JOIN 会保留它的所有行。" } },

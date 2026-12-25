@@ -44,6 +44,8 @@ const checkSvgs = (isMap, problems) => {
       const arrows = (m[2].match(/<path class="arrow/g) || []).length, labels = (m[2].match(/class="en lab"/g) || []).length;
       if (labels < arrows) problems.push(tag + ": " + arrows + " arrows but " + labels + " relationship labels (every arrow in a grouped map needs one)");
     }
+    // Every arrow marker an svg points at must be defined inside that same svg.
+    (m[0].match(/url\(#([^)]+)\)/g) || []).forEach((u) => { const id = u.slice(5, -1); if (!m[0].includes('id="' + id + '"')) problems.push(tag + ": uses marker #" + id + " that it does not define itself"); });
     [...m[2].matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].forEach((t) => {
       const txt = t[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       if (/\|/.test(txt)) problems.push(tag + ': unsplit "|" in svg text: "' + txt + '"');
@@ -282,5 +284,42 @@ if (registryPath) {
   tags.forEach((c) => { if (!known.has(c)) problems.push('concept "' + c + '" is not in the registry (append it when the page is built)'); });
 }
 
+// Interactive diagrams (walkthroughs, explorers, maskLabels): every id they name must exist in the page, and texts need both languages.
+{
+  const has = (a, v) => html.includes(a + '="' + v + '"');
+  // The picture a config entry points at: from its id to the end of that svg, so a node name in another picture does not count.
+  const scope = (id) => {
+    const o = html.match(new RegExp("<([a-zA-Z0-9]+)\\b[^>]*\\bid=\"" + id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\""));
+    if (!o) return "";
+    const rest = html.slice(o.index), end = rest.indexOf("</" + o[1] + ">");
+    const body = end < 0 ? rest : rest.slice(0, end + o[1].length + 3);
+    if (o[1] === "svg") return body;
+    const sv = body.match(/<svg\b[\s\S]*?<\/svg>/);
+    return sv ? sv[0] : "";
+  };
+  const text = (t, where) => langs.forEach((lang) => { if (t != null && !pick(t, lang)) problems.push(where + (lang ? " (" + lang + ")" : "") + ": empty text"); });
+  const refs = (where, n, svgId) => {
+    if (!((n.nodes || []).length || (n.edges || []).length)) return;
+    if (!svgId) { problems.push(where + ': names nodes or edges but the explorer has no "map" to light'); return; }
+    const sc = scope(svgId);
+    (n.nodes || []).forEach((x) => { if (!sc.includes('data-node="' + x + '"')) problems.push(where + ': node "' + x + '" has no data-node in ' + "picture " + svgId); });
+    (n.edges || []).forEach((x) => { if (!sc.includes('data-edge="' + x + '"')) problems.push(where + ': edge "' + x + '" has no data-edge in ' + "picture " + svgId); });
+  };
+  const pic = (id, where) => { if (has("id", id) && !scope(id)) problems.push(where + ': "' + id + '" holds no <svg> picture'); };
+  const need = (t, where) => { if (t == null) problems.push(where + ": missing"); else text(t, where); };
+  const box = (id, where) => { if (!has("id", id)) problems.push(where + ': no element with id="' + id + '"'); };
+  Object.entries(L.walkthroughs || {}).forEach(([id, w]) => {
+    box(id, "walkthrough " + id); pic(id, "walkthrough " + id);
+    ((w && w.steps) || []).forEach((st, i) => { refs("walkthrough " + id + " step " + (i + 1), st || {}, id); text((st || {}).note, "walkthrough " + id + " step " + (i + 1) + " note"); });
+  });
+  Object.entries(L.explorers || {}).forEach(([id, e]) => {
+    box(id, "explorer " + id);
+    if (e && e.map) { box(e.map, "explorer " + id + " map"); pic(e.map, "explorer " + id + " map"); }
+    if (e && e.prompt != null) text(e.prompt, "explorer " + id + " prompt");
+    ((e && e.cases) || []).forEach((c, i) => { const w = "explorer " + id + " case " + (i + 1); refs(w, c || {}, e.map); need((c || {}).label, w + " label"); if ((c || {}).summary != null) text(c.summary, w + " summary"); });
+  });
+  (L.maskLabels || []).forEach((id) => { box(id, "maskLabels " + id); pic(id, "maskLabels " + id); });
+  (L.maskLabels || []).forEach((id) => { if (has("id", id) && !scope(id).includes("data-edge-label=")) problems.push("maskLabels " + id + ": no arrow labels (data-edge-label) in that picture"); });
+}
 if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
 console.log("ok: " + scored.length + " scored questions" + (L.questions.length > scored.length ? " and " + (L.questions.length - scored.length) + " sample" : "") + ", no answer cues" + note);
